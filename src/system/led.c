@@ -412,12 +412,32 @@ static void led_thread(void)
 		case SYS_LED_PATTERN_SHORT:
 			led_pattern_state = (led_pattern_state + 1) % 2;
 			led_pin_set(SYS_LED_COLOR_PAIRING, 10000, led_pattern_state * 10000);
-			k_msleep(led_pattern_state == 1 ? 100 : 900);
+			k_msleep(100);
 			break;
 		case SYS_LED_PATTERN_LONG:
-			led_pattern_state = (led_pattern_state + 1) % 2;
-			led_pin_set(SYS_LED_COLOR_DEFAULT, 10000, led_pattern_state * 10000);
-			k_msleep(500);
+			switch (led_pattern_state)
+			{
+			case 0:
+				led_pin_set(SYS_LED_COLOR_DEFAULT, 10000, 10000);
+				led_pattern_state = 1;
+				k_msleep(100);
+				break;
+			case 1:
+				led_pin_set(SYS_LED_COLOR_DEFAULT, 10000, 0);
+				led_pattern_state = 2;
+				k_msleep(100);
+				break;
+			case 2:
+				led_pin_set(SYS_LED_COLOR_DEFAULT, 10000, 10000);
+				led_pattern_state = 3;
+				k_msleep(100);
+				break;
+			default:
+				led_pin_set(SYS_LED_COLOR_DEFAULT, 10000, 0);
+				led_pattern_state = 0;
+				k_msleep(400);
+				break;
+			}
 			break;
 		case SYS_LED_PATTERN_FLASH:
 			led_pattern_state = (led_pattern_state + 1) % 2;
@@ -426,20 +446,44 @@ static void led_thread(void)
 			break;
 
 		case SYS_LED_PATTERN_ONESHOT_WAKE:
-			led_pattern_state++;
-			led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, !(led_pattern_state % 2) * 10000);
-			if (led_pattern_state == 4)
-				set_led(SYS_LED_PATTERN_OFF, SYS_LED_PRIORITY_HIGHEST);
+			if (led_pattern_state < 50) // 250ms fast quadratic fade-in
+			{
+				led_pattern_state++;
+				int led_value = led_pattern_state * led_pattern_state * 4; // 4 -> 10000
+				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, led_value);
+				k_msleep(5);
+			}
+			else if (led_pattern_state == 50) // 150ms solid hold
+			{
+				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 10000);
+				led_pattern_state++;
+				k_msleep(150);
+			}
 			else
-				k_msleep(100);
+			{
+				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 0);
+				set_led(SYS_LED_PATTERN_OFF, SYS_LED_PRIORITY_HIGHEST);
+			}
 			break;
 		case SYS_LED_PATTERN_ONESHOT_POWERON:
-			led_pattern_state++;
-			led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, !(led_pattern_state % 2) * 10000);
-			if (led_pattern_state == 6)
-				set_led(SYS_LED_PATTERN_OFF, SYS_LED_PRIORITY_HIGHEST);
+			if (led_pattern_state < 80) // 400ms fast quadratic fade-in
+			{
+				led_pattern_state++;
+				int led_value = (led_pattern_state * led_pattern_state * 10000) / 6400; // 1 -> 10000
+				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, led_value);
+				k_msleep(5);
+			}
+			else if (led_pattern_state == 80) // 250ms solid hold
+			{
+				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 10000);
+				led_pattern_state++;
+				k_msleep(250);
+			}
 			else
-				k_msleep(100);
+			{
+				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 0);
+				set_led(SYS_LED_PATTERN_OFF, SYS_LED_PRIORITY_HIGHEST);
+			}
 			break;
 		case SYS_LED_PATTERN_ONESHOT_POWEROFF:
 			{
@@ -467,11 +511,32 @@ static void led_thread(void)
 
 		case SYS_LED_PATTERN_ONESHOT_PROGRESS:
 			led_pattern_state++;
-			led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, !(led_pattern_state % 2) * 10000);
-			if (led_pattern_state == 6)
+			switch (led_pattern_state)
+			{
+			case 1:
+				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 0);
+				k_msleep(250);
+				break;
+			case 2:
+				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 10000);
+				k_msleep(100);
+				break;
+			case 3:
+				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 0);
+				k_msleep(100);
+				break;
+			case 4:
+				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 10000);
+				k_msleep(100);
+				break;
+			case 5:
+				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 0);
+				k_msleep(250);
+				break;
+			default:
 				set_led(SYS_LED_PATTERN_OFF, SYS_LED_PRIORITY_HIGHEST);
-			else
-				k_msleep(200);
+				break;
+			}
 			break;
 		case SYS_LED_PATTERN_ONESHOT_COMPLETE:
 			led_pattern_state++;

@@ -64,7 +64,7 @@ Custom 3D-printable enclosure STLs for these Lodestone trackers are planned and 
 | **OFF** (Deep Sleep) | **Hold `≥ 5 seconds`** | **Pairing Mode** *(LED blinks 1×/sec; tracker stays ON on release)* |
 | **ON** (Awake) | **1 press** | **Ignored** *(bump-safe)* |
 | **ON** (Awake) | **2 quick presses** | **Gyro ZRO Calibration** *(set tracker still on a flat surface)* |
-| **ON** (Awake) | **Hold `1.5 seconds`** | **Power OFF** *(LED lights up bright and smoothly fades out to dark; safe to keep holding until dark)* |
+| **ON** (Awake) | **Hold `1.0 second`** | **Power OFF** *(LED lights up bright and smoothly fades out to dark; safe to keep holding until dark)* |
 | **ON** (Awake) | 4+ quick presses | **Ignored** *(no accidental DFU)* |
 
 ### USB Serial Console Commands (`115200` baud, DTR enabled)
@@ -95,10 +95,12 @@ The blue LED is wired directly to the onboard LiPo charger IC and is **not contr
 | **5 slow smooth breaths → fades off** | **Plugged in (USB)** *(stays off afterward so the blue charging LED is clear)* |
 | **Slow smooth breathing (continuous)** | **Low battery (`< 30%`, unplugged)** |
 | 1 short flash every ~10 s | Active & streaming normally |
-| 2 quick flashes on wake | Woke from Deep Sleep |
-| **400 ms off → 3 pulses → 400 ms off** | **Calibration / Action complete** *(ZRO / 6-side / Pairing)* |
+| **Fast smooth fade-in → brief solid hold** | **Powering ON / Waking** *(400 ms fade from Deep Sleep, 250 ms from WoM)* |
 | **Solid bright → 1 s smooth fade to dark** | **Powering OFF** (Deep Sleep) |
-| 1 short blink / second | Pairing mode |
+| **Rapid double-flash (repeating)** | **Waiting to sit still** *(ZRO / 6-side calibration)* |
+| **Constant rapid flash (`100 ms`)** | **Pairing mode** |
+| **250 ms off → rapid double-flash → 250 ms off** | **6-side face captured** *(flip to next side)* |
+| **400 ms off → 3 pulses → 400 ms off** | **Calibration / Action complete** *(ZRO / 6-side / Pairing)* |
 | 2 / 3 / 4 long blinks every 5 s | Sensor / Connection / Hardware error |
 
 ---

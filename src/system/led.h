@@ -46,15 +46,15 @@ enum sys_led_pattern {
 
 	SYS_LED_PATTERN_OFF, // yield to lower priority patterns
 	SYS_LED_PATTERN_ON,																// Default | indicates busy
-	SYS_LED_PATTERN_SHORT, // 100ms on 900ms off									// Pairing | indicates waiting (pairing)
-	SYS_LED_PATTERN_LONG, // 500ms on 500ms off										// Default | indicates waiting
+	SYS_LED_PATTERN_SHORT, // 100ms on 100ms off rapid flash								// Pairing | indicates waiting (pairing)
+	SYS_LED_PATTERN_LONG, // rapid double-flash: 100ms on/off/on + 400ms off			// Default | waiting to settle (ZRO/6-side)
 	SYS_LED_PATTERN_FLASH, // 200ms on 200ms off									// Default | indicates readiness
 
-	SYS_LED_PATTERN_ONESHOT_WAKE, // 100ms on										// Success | wake from timeout
-	SYS_LED_PATTERN_ONESHOT_POWERON, // 100ms on 100ms off, 2 times					// Success | wake from shutdown
+	SYS_LED_PATTERN_ONESHOT_WAKE, // 250ms fast fade-in + 150ms solid					// Success | wake from timeout
+	SYS_LED_PATTERN_ONESHOT_POWERON, // 400ms fast fade-in + 250ms solid				// Success | wake from shutdown
 	SYS_LED_PATTERN_ONESHOT_POWEROFF, // 200ms solid bright, 1000ms smooth fade to 0, OFF_FORCE				// Shutdown
 
-	SYS_LED_PATTERN_ONESHOT_PROGRESS, // 200ms on 200ms off, 2 times				// Success | progress indicator
+	SYS_LED_PATTERN_ONESHOT_PROGRESS, // 250ms off, 2x 100ms flash, 250ms off			// Success | 6-side step captured
 	SYS_LED_PATTERN_ONESHOT_COMPLETE, // 400ms off, 3x (400ms on, 250ms off), 400ms off				// Success
 	SYS_LED_PATTERN_ONESHOT_AUTOSLEEP_ON, // 400ms off, 2x (400ms on, 250ms off), 400ms off (Wake on Motion Mode)
 	SYS_LED_PATTERN_ONESHOT_NOSLEEP, // 400ms off, 400ms on, 400ms off (NoSleep Mode)

@@ -535,7 +535,7 @@ static void button_thread(void)
 			num_presses = 0;
 			set_status(SYS_STATUS_BUTTON_PRESSED, false);
 		}
-		if (press_time && k_uptime_get() - press_time >= 1500 && button_read()) // Button held >= 1.5s: power off
+		if (press_time && k_uptime_get() - press_time >= 1000 && button_read()) // Button held >= 1.0s: power off
 		{
 			press_time = 0;
 			num_presses = 0;
