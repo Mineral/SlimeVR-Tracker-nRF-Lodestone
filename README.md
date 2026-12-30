@@ -43,6 +43,9 @@ Custom SlimeNRF tracker firmware for **Stacked SmolSlime** builds (`promicro_uf2
 
 > **Mounting tips:** Always grip reed leads with needle-nose pliers *between* the glass seal and your bend so you don't crack the glass. Mount the tube parallel to your swipe direction inside a cushioned hot-glue bed within ~1.5–2.0 mm of the outer enclosure wall.
 
+### Tracker Housings (STLs)
+Custom 3D-printable enclosure STLs for these Lodestone trackers are planned and will be added here eventually — they're still being refined and aren't quite finished yet.
+
 ---
 
 ## Controls Cheat Sheet
