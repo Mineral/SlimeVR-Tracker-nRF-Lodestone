@@ -647,6 +647,28 @@ static void led_thread(void)
 				break;
 			}
 			break;
+		case SYS_LED_PATTERN_ONESHOT_MAG_DETECT: // crisp micro-flicker confirming magnet placement
+			led_pattern_state++;
+			switch (led_pattern_state)
+			{
+			case 1:
+				led_pin_set(SYS_LED_COLOR_DEFAULT, 10000, 10000);
+				k_msleep(60);
+				break;
+			case 2:
+				led_pin_set(SYS_LED_COLOR_DEFAULT, 10000, 0);
+				k_msleep(60);
+				break;
+			case 3:
+				led_pin_set(SYS_LED_COLOR_DEFAULT, 10000, 10000);
+				k_msleep(60);
+				break;
+			default:
+				led_pin_set(SYS_LED_COLOR_DEFAULT, 10000, 0);
+				set_led(SYS_LED_PATTERN_OFF, SYS_LED_PRIORITY_HIGHEST);
+				break;
+			}
+			break;
 		case SYS_LED_PATTERN_ONESHOT_PLUGGED:
 			{
 				const int cycle = 500;

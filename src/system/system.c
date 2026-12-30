@@ -450,11 +450,20 @@ static void mag_sw_thread(void)
 		}
 		int64_t press_start = k_uptime_get();
 		bool long_handled = false;
+		bool detect_flickered = false;
 		while (mag_sw_read())
 		{
 			int64_t held = k_uptime_get() - press_start;
-			if (held >= 40 && !get_status(SYS_STATUS_BUTTON_PRESSED))
-				set_status(SYS_STATUS_BUTTON_PRESSED, true);
+			if (held >= 40)
+			{
+				if (!get_status(SYS_STATUS_BUTTON_PRESSED))
+					set_status(SYS_STATUS_BUTTON_PRESSED, true);
+				if (!detect_flickered)
+				{
+					detect_flickered = true;
+					set_led(SYS_LED_PATTERN_ONESHOT_MAG_DETECT, SYS_LED_PRIORITY_USER);
+				}
+			}
 			if (!long_handled && held >= 3000)
 			{
 				long_handled = true;
