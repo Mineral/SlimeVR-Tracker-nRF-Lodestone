@@ -458,9 +458,16 @@ static void mag_sw_thread(void)
 			if (!long_handled && held >= 3000)
 			{
 				long_handled = true;
-				bool new_autosleep = !CONFIG_0_SETTINGS_READ(CONFIG_0_USE_IMU_WAKE_UP);
+				bool cur_autosleep = CONFIG_0_SETTINGS_READ(CONFIG_0_USE_IMU_WAKE_UP)
+					&& CONFIG_1_SETTINGS_READ(CONFIG_1_USE_IMU_TIMEOUT);
+				bool new_autosleep = !cur_autosleep;
 				config_0_settings_write(CONFIG_0_USE_IMU_WAKE_UP, new_autosleep);
-				LOG_INF("Magnet hold: Auto-sleep (WoM) %s", new_autosleep ? "ON" : "OFF (NoSleep)");
+				if (new_autosleep)
+				{
+					config_1_settings_write(CONFIG_1_USE_IMU_TIMEOUT, true);
+					config_1_settings_write(CONFIG_1_USE_ACTIVE_TIMEOUT, true);
+				}
+				LOG_INF("Magnet hold: Auto-sleep: %s", new_autosleep ? "ON (Wake on Motion Mode)" : "OFF (NoSleep Mode)");
 				set_led(new_autosleep ? SYS_LED_PATTERN_ONESHOT_AUTOSLEEP_ON : SYS_LED_PATTERN_ONESHOT_NOSLEEP, SYS_LED_PRIORITY_USER);
 			}
 			k_msleep(20);

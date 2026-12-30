@@ -687,20 +687,19 @@ static void power_thread(void)
 		// will update average_pptt, and current_battery_pptt
 		update_battery(battery_pptt);
 
-		// use estimated remaining runtime or pptt for battery_low
-		uint64_t runtime = sys_get_battery_remaining_time_estimate();
-		bool runtime_valid = runtime > 0;
-		bool runtime_low = k_ticks_to_ms_floor64(runtime) < CONFIG_3_SETTINGS_READ(CONFIG_3_BATTERY_LOW_RUNTIME_THRESHOLD);
-		bool pptt_low = current_battery_pptt < 1000;
-		if (battery_available && !battery_low && (runtime_valid ? runtime_low : pptt_low))
-			battery_low = true;
-		else if (!battery_available || (battery_low && (runtime_valid ? !runtime_low : !pptt_low))) // hysteresis already provided
-			battery_low = false;
-
 		sys_update_battery_tracker_voltage(battery_mV, device_plugged);
 		if (samples == BATTERY_SAMPLES || device_plugged)
 			sys_update_battery_tracker(current_battery_pptt, device_plugged);
 		calibrated_battery_pptt = sys_get_calibrated_battery_pptt(current_battery_pptt);
+
+		// low battery strictly below 30% (with 1% hysteresis to clear)
+		int16_t effective_pptt = calibrated_battery_pptt >= 0 ? calibrated_battery_pptt : current_battery_pptt;
+		bool pptt_low = effective_pptt >= 0 && effective_pptt < 3000;
+		bool pptt_ok = effective_pptt >= 3100;
+		if (battery_available && !battery_low && pptt_low)
+			battery_low = true;
+		else if (!battery_available || (battery_low && pptt_ok))
+			battery_low = false;
 
 		connection_update_battery(battery_available, device_plugged, device_charged, calibrated_battery_pptt, battery_mV);
 
@@ -714,18 +713,38 @@ static void power_thread(void)
 		else
 			set_led(SYS_LED_PATTERN_OFF, SYS_LED_PRIORITY_CRITICAL);
 
+		static bool plugged_led_triggered = false;
+		static bool plugged_temp_warn = false;
+		bool is_plugged_now = charging || charged || plugged || usb_plugged;
+
 		if (chg_temp_warn && plugged) // don't need to warn if not plugged in
+		{
 			set_led(SYS_LED_PATTERN_WARNING, SYS_LED_PRIORITY_CHARGER); // not critical
-		else if (charging)
-			set_led(SYS_LED_PATTERN_PULSE_PERSIST, SYS_LED_PRIORITY_CHARGER);
-		else if (charged)
-			set_led(SYS_LED_PATTERN_ON_PERSIST, SYS_LED_PRIORITY_CHARGER);
-		else if (plugged || usb_plugged)
-			set_led(SYS_LED_PATTERN_PULSE_PERSIST, SYS_LED_PRIORITY_CHARGER);
-		else if (battery_low)
-			set_led(SYS_LED_PATTERN_LONG_PERSIST, SYS_LED_PRIORITY_CHARGER);
+			plugged_temp_warn = true;
+		}
+		else if (is_plugged_now)
+		{
+			if (!plugged_led_triggered)
+			{
+				plugged_led_triggered = true;
+				plugged_temp_warn = false;
+				set_led(SYS_LED_PATTERN_ONESHOT_PLUGGED, SYS_LED_PRIORITY_CHARGER);
+			}
+			else if (plugged_temp_warn)
+			{
+				plugged_temp_warn = false;
+				set_led(SYS_LED_PATTERN_OFF_FORCE, SYS_LED_PRIORITY_CHARGER);
+			}
+		}
 		else
-			set_led(SYS_LED_PATTERN_OFF, SYS_LED_PRIORITY_CHARGER);
+		{
+			plugged_led_triggered = false;
+			plugged_temp_warn = false;
+			if (battery_low)
+				set_led(SYS_LED_PATTERN_PULSE_PERSIST, SYS_LED_PRIORITY_CHARGER);
+			else
+				set_led(SYS_LED_PATTERN_OFF, SYS_LED_PRIORITY_CHARGER);
+		}
 
 		k_msleep(100);
 	}

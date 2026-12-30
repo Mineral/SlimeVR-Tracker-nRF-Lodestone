@@ -246,8 +246,10 @@ static void print_info(void)
 	print_connection();
 	printk("\n");
 	print_battery();
-	printk("\nAuto-sleep (WoM): %s (no-rx timeout: %ds)\n",
-		CONFIG_0_SETTINGS_READ(CONFIG_0_USE_IMU_WAKE_UP) ? "ON" : "OFF (NoSleep)",
+	bool autosleep_on = CONFIG_0_SETTINGS_READ(CONFIG_0_USE_IMU_WAKE_UP)
+		&& CONFIG_1_SETTINGS_READ(CONFIG_1_USE_IMU_TIMEOUT);
+	printk("\nAuto-sleep: %s (no-rx timeout: %ds)\n",
+		autosleep_on ? "ON (Wake on Motion Mode)" : "OFF (NoSleep Mode)",
 		(int)(CONFIG_3_SETTINGS_READ(CONFIG_3_CONNECTION_TIMEOUT_DELAY) / 1000));
 }
 
@@ -509,7 +511,7 @@ static void print_help(void)
 	printk("uptime                       Get device uptime\n");
 	printk("reboot                       Soft reset the device\n");
 	printk("shutdown                     Power off the device\n");
-	printk("autosleep [on|off]           Toggle or set Auto-Sleep (WoM) mode\n");
+	printk("autosleep [on|off]           Toggle or set Auto-Sleep (Wake on Motion / NoSleep)\n");
 	printk("battery                      Get battery information\n");
 	printk("\nscan                         Restart sensor scan\n");
 	printk("calibrate                    Calibrate sensor ZRO\n");
@@ -645,7 +647,8 @@ static void console_thread(void)
 			bool new_val;
 			if (argc == 1)
 			{
-				new_val = !CONFIG_0_SETTINGS_READ(CONFIG_0_USE_IMU_WAKE_UP);
+				new_val = !(CONFIG_0_SETTINGS_READ(CONFIG_0_USE_IMU_WAKE_UP)
+					&& CONFIG_1_SETTINGS_READ(CONFIG_1_USE_IMU_TIMEOUT));
 			}
 			else if (strcmp(argv[1], "on") == 0 || strcmp(argv[1], "1") == 0)
 			{
@@ -661,8 +664,13 @@ static void console_thread(void)
 				continue;
 			}
 			config_0_settings_write(CONFIG_0_USE_IMU_WAKE_UP, new_val);
+			if (new_val)
+			{
+				config_1_settings_write(CONFIG_1_USE_IMU_TIMEOUT, true);
+				config_1_settings_write(CONFIG_1_USE_ACTIVE_TIMEOUT, true);
+			}
 			set_led(new_val ? SYS_LED_PATTERN_ONESHOT_AUTOSLEEP_ON : SYS_LED_PATTERN_ONESHOT_NOSLEEP, SYS_LED_PRIORITY_USER);
-			printk("Auto-sleep (WoM): %s\n", new_val ? "ON" : "OFF (NoSleep)");
+			printk("Auto-sleep: %s\n", new_val ? "ON (Wake on Motion Mode)" : "OFF (NoSleep Mode)");
 		}
 		else if (strcmp(argv[0], command_battery) == 0)
 		{

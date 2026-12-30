@@ -191,7 +191,7 @@ jobs:
       fail-fast: false
       matrix:
         boards: [
-                  {boardname: "promicro_uf2/nrf52840/stackedspi", fileformat: "uf2", filename: "SlimeNRF_ProMicro_Stacked_SPI_MagSwitch_Tracker"},
+                  {boardname: "promicro_uf2/nrf52840/stackedspi", fileformat: "uf2", filename: "SlimeNRF_Lodestone_StackedSPI"},
                 ]
     runs-on: ubuntu-latest
     steps:

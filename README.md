@@ -1,10 +1,10 @@
-# SlimeVR-Tracker-nRF — MagSwitch Edition
+# SlimeVR-Tracker-nRF — Lodestone
 
 Custom SlimeNRF tracker firmware for **Stacked SmolSlime** builds (`promicro_uf2/nrf52840/stackedspi`), based on upstream [SlimeVR/SlimeVR-Tracker-nRF](https://github.com/SlimeVR/SlimeVR-Tracker-nRF).
 
-Designed so you can **swipe a magnet across a row of trackers to toggle them ON or OFF**, **hold a magnet for 3 seconds to switch between Auto-Sleep (WoM) and NoSleep on the fly**, and keep your physical button strictly for "in-flight" controls with no accidental DFU triggers.
+**Lodestone** lets you **swipe a magnet across a row of trackers to toggle them ON or OFF**, **hold a magnet for 3 seconds to switch between Wake on Motion Mode and NoSleep Mode on the fly**, and keeps your physical button strictly for "in-flight" controls with no accidental DFU triggers.
 
-> **Works with or without a reed switch installed!** `P0.08` uses an internal pull-up, so you can flash this firmware now for Auto-Sleep + in-flight button controls and add reed switches later without reflashing.
+> **Works with or without a reed switch installed!** `P0.08` uses an internal pull-up, so you can flash **Lodestone** now for Wake on Motion + in-flight button controls + the updated LED language, and add reed switches later without reflashing.
 
 ---
 
@@ -14,18 +14,25 @@ Designed so you can **swipe a magnet across a row of trackers to toggle them ON 
    - Drag a small magnet across your trackers to wake them ON or put them into Deep Sleep (System OFF).
    - Battery stays permanently connected to `B+`, so trackers still **charge over USB-C while OFF**.
    - **Fails safe:** If a glass reed switch ever cracks open, the tracker keeps working normally via the tactile button (`P0.06`).
-2. **Runtime Auto-Sleep (WoM) ↔ NoSleep Toggle (Saved in Flash):**
-   - Both `Sleep (WoM)` and `NoSleep` live in one `.uf2`—toggle any individual tracker at any time with a **3-second magnet hold** (or the `autosleep` serial command).
-   - Defaults to **Auto-Sleep (WoM) ON**, with a **5-minute no-receiver safety shutdown** active in both modes so unplugged receivers never drain your batteries.
+2. **Runtime Auto-Sleep (Wake on Motion) ↔ NoSleep Toggle (Saved in Flash):**
+   - Both **Wake on Motion Mode** and **NoSleep Mode** live in one `.uf2`—toggle any individual tracker at any time with a **3-second magnet hold** (or the `autosleep` serial command).
+   - Enabling Auto-Sleep automatically turns on `use_imu_wake_up`, `use_imu_timeout`, and `use_active_timeout` together (so leftover NVS overrides never block sleep).
+   - Defaults to **Auto-Sleep: ON (Wake on Motion Mode)**, with a **5-minute no-receiver safety shutdown** active in both modes so unplugged receivers never drain your batteries.
+   - External magnetometer is **disabled by default** (`CONFIG_SENSOR_USE_MAG=n`) to avoid ICM-45686 `INT1` autonomous-I2CM lockups and neodymium magnet interference.
 3. **In-Flight-Only Tactile Button (`SW0` on `P0.06`):**
    - **Multi-tap DFU is disabled** on `SW0` so you can't accidentally drop into bootloader mode mid-session.
    - Enter DFU intentionally via USB serial (`dfu`) or by double-shorting the ProMicro's `RST` + `GND` pins.
+4. **Refined LED Language (Dedicated Hardware Charging LED + Clear Red Feedback):**
+   - Plug-in confirmation pulses **5 slow smooth breaths**, then fades out and leaves the red LED dark so it doesn't compete with the board's hardware blue charging LED.
+   - Auto-sleep mode confirmations frame **1 pulse** (`OFF (NoSleep Mode)`) or **2 pulses** (`ON (Wake on Motion Mode)`) inside 400 ms dark pauses so they're unmistakable from any state.
+   - Low battery uses the **slow breathing** pulse strictly below **30%** (with 1% hysteresis to clear).
 
 ---
 
 ## Target Hardware & Wiring
 
 - **Board target:** `promicro_uf2/nrf52840/stackedspi` (ProMicro / SuperMini nRF52840 + SPI IMU such as ICM-45686 with `INT1` on `P0.02` and external 32.768 kHz clock control on `P1.11`)
+- **USB product / serial boot banner:** `SlimeVR SlimeNRF Lodestone Tracker`
 - **Tactile button (`SW0`):** `P0.06` (`006`) ↔ `GND`
 - **Magnetic reed switch (optional):** `P0.08` (`008`) ↔ `GND` *(polarity doesn't matter)*
 
@@ -45,7 +52,7 @@ Designed so you can **swipe a magnet across a row of trackers to toggle them ON 
 |---|---|---|
 | **OFF** (Deep Sleep) | Any magnet swipe | **Power ON** *(includes a 2.5 s boot lockout so a slow drag won't turn it back off)* |
 | **ON** (Awake) | **Quick swipe** (`40 ms` – `< 3 s`) | **Power OFF** (Deep Sleep) — triggers cleanly after magnet moves away |
-| **ON** (Awake) | **Hold `≥ 3 seconds`** | **Toggle Auto-Sleep (WoM) ↔ NoSleep** *(saved to flash; tracker stays ON when you remove the magnet)* |
+| **ON** (Awake) | **Hold `≥ 3 seconds`** | **Toggle Auto-Sleep (Wake on Motion Mode ↔ NoSleep Mode)** *(saved to flash; tracker stays ON when you remove the magnet)* |
 
 ### Tactile Button (`SW0` / `P0.06`)
 | Tracker State | Action | Result |
@@ -57,9 +64,10 @@ Designed so you can **swipe a magnet across a row of trackers to toggle them ON 
 | **ON** (Awake) | 4+ quick presses | **Ignored** *(no accidental DFU)* |
 
 ### USB Serial Console Commands (`115200` baud, DTR enabled)
-- `info` — Displays firmware, IMU, calibration matrices, battery runtime, and **`Auto-sleep (WoM): ON/OFF (no-rx timeout: 300s)`**
-- `autosleep` — Toggles Auto-Sleep ↔ NoSleep (also plays the LED cue)
-- `autosleep on` / `autosleep off` — Explicitly sets Auto-Sleep or NoSleep
+- `info` — Displays firmware, IMU, calibration matrices, battery runtime, and **`Auto-sleep: ON (Wake on Motion Mode) (no-rx timeout: 300s)`** or **`Auto-sleep: OFF (NoSleep Mode) (no-rx timeout: 300s)`**
+- `autosleep` — Toggles Wake on Motion Mode ↔ NoSleep Mode (also plays the LED cue)
+- `autosleep on` — Prints **`Auto-sleep: ON (Wake on Motion Mode)`** (also enables `use_imu_timeout` & `use_active_timeout`)
+- `autosleep off` — Prints **`Auto-sleep: OFF (NoSleep Mode)`**
 - `dfu` — Reboots into UF2 bootloader mode for firmware updates
 - `calibrate` / `6-side` — ZRO / 6-sided accelerometer calibration
 
@@ -67,29 +75,38 @@ Designed so you can **swipe a magnet across a row of trackers to toggle them ON 
 
 ## Status LED Reference
 
+### Blue LED (Hardware-Controlled on ProMicro nRF52840)
+The blue LED is wired directly to the onboard LiPo charger IC and is **not controllable by firmware**.
+
+| State | Meaning |
+|---|---|
+| Solid blue | Battery charging |
+| Off | Fully charged or unplugged |
+
+### Red LED (`P0.15` — Firmware-Controlled)
 | Pattern | Meaning |
 |---|---|
-| **1 long `1.5 s` solid pulse** | **Auto-Sleep (WoM) ON** *(eepy mode)* |
-| **3 rapid `80 ms` blinks** | **NoSleep / Always Awake** *(zoomies mode)* |
+| **400 ms off → 2 pulses → 400 ms off** | **Auto-sleep: ON (Wake on Motion Mode)** |
+| **400 ms off → 1 pulse → 400 ms off** | **Auto-sleep: OFF (NoSleep Mode)** |
+| **5 slow smooth breaths → fades off** | **Plugged in (USB)** *(stays off afterward so the blue charging LED is clear)* |
+| **Slow smooth breathing (continuous)** | **Low battery (`< 30%`, unplugged)** |
 | 1 short flash every ~10 s | Active & streaming normally |
 | 2 quick flashes on wake | Woke from Deep Sleep |
 | 3 quick flashes then off | Entering Deep Sleep (Power OFF) |
 | 4 flashes (`200 ms`) | Action complete (calibration / pairing succeeded) |
 | 1 short blink / second | Pairing mode |
-| 1 long blink / second | Low battery |
-| Smooth breathing fade | Charging (USB) or DFU Bootloader mode |
 | 2 / 3 / 4 long blinks every 5 s | Sensor / Connection / Hardware error |
 
 ---
 
 ## Downloading & Flashing
 
-1. Open the **[Actions](../../actions)** tab, click the latest green workflow run, and download **`SlimeNRF_ProMicro_Stacked_SPI_MagSwitch_Tracker`**.
-2. Unzip the archive to extract `SlimeNRF_ProMicro_Stacked_SPI_MagSwitch_Tracker.uf2`.
+1. Open the **[Actions](../../actions)** tab, click the latest green workflow run, and download **`SlimeNRF_Lodestone_StackedSPI`** (or grab your locally built `SlimeNRF_Lodestone_StackedSPI.uf2`).
+2. Unzip the archive to extract `SlimeNRF_Lodestone_StackedSPI.uf2`.
 3. Connect your tracker over USB-C and enter **DFU Bootloader Mode**:
    - Send **`dfu`** in SmolSlimeConfigurator / Serial Terminal *(or double-short `RST` + `GND` on the ProMicro)*.
-   - Confirm the **`NICENANO`** USB drive appears *(make sure you are already on bootloader `0.9.2-SlimeVR.7_nosd` or newer)*.
-4. Drag and drop the `.uf2` file onto the drive. It will flash and reboot automatically.
+   - Confirm the **`SLIMENRFTRK`** / **`NICENANO`** USB drive appears *(make sure you are already on bootloader `0.9.2-SlimeVR.7_nosd` or newer)*.
+4. Drag and drop `SlimeNRF_Lodestone_StackedSPI.uf2` onto the drive. It will flash and reboot automatically.
    - *Upgrading from upstream `SlimeVR-Tracker-nRF 0.1.4` preserves your existing receiver pairing and 6-side calibration.*
 
 ---
@@ -115,4 +132,4 @@ licensed as above, without any additional terms or conditions.
 
 ## AI Disclosure
 
-The MagSwitch firmware modifications, GitHub Actions configuration, and user guide in this fork were created with the assistance of **Google Gemini AI** on top of the upstream [SlimeVR/SlimeVR-Tracker-nRF](https://github.com/SlimeVR/SlimeVR-Tracker-nRF) firmware. Please review changes and test on a single tracker before flashing your full set.
+The **Lodestone** firmware modifications, GitHub Actions configuration, and user guide in this fork were created with the assistance of **Google Gemini AI** on top of the upstream [SlimeVR/SlimeVR-Tracker-nRF](https://github.com/SlimeVR/SlimeVR-Tracker-nRF) firmware. Please review changes and test on a single tracker before flashing your full set.

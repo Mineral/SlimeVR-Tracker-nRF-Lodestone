@@ -56,8 +56,9 @@ enum sys_led_pattern {
 
 	SYS_LED_PATTERN_ONESHOT_PROGRESS, // 200ms on 200ms off, 2 times				// Success | progress indicator
 	SYS_LED_PATTERN_ONESHOT_COMPLETE, // 200ms on 200ms off, 4 times				// Success
-	SYS_LED_PATTERN_ONESHOT_AUTOSLEEP_ON, // 1500ms solid pulse (Auto-Sleep / WoM ON)
-	SYS_LED_PATTERN_ONESHOT_NOSLEEP, // 80ms on 80ms off, 3 times (NoSleep / Always Awake)
+	SYS_LED_PATTERN_ONESHOT_AUTOSLEEP_ON, // 400ms off, 2x (400ms on, 250ms off), 400ms off (Wake on Motion Mode)
+	SYS_LED_PATTERN_ONESHOT_NOSLEEP, // 400ms off, 400ms on, 400ms off (NoSleep Mode)
+	SYS_LED_PATTERN_ONESHOT_PLUGGED, // 5 slow smooth breaths fading out, then OFF_FORCE while plugged in
 
 	SYS_LED_PATTERN_ON_PERSIST, // 20% duty cycle									// Success | indicates charged
 	SYS_LED_PATTERN_LONG_PERSIST, // 20% duty cycle, 500ms on 500ms off				// Charging| indicates low battery

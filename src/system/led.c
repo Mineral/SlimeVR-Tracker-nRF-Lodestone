@@ -468,24 +468,80 @@ static void led_thread(void)
 			break;
 		case SYS_LED_PATTERN_ONESHOT_AUTOSLEEP_ON:
 			led_pattern_state++;
-			if (led_pattern_state == 1)
+			switch (led_pattern_state)
 			{
-				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 10000);
-				k_msleep(1500);
-			}
-			else
-			{
+			case 1:
 				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 0);
+				k_msleep(400);
+				break;
+			case 2:
+				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 10000);
+				k_msleep(400);
+				break;
+			case 3:
+				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 0);
+				k_msleep(250);
+				break;
+			case 4:
+				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 10000);
+				k_msleep(400);
+				break;
+			case 5:
+				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 0);
+				k_msleep(400);
+				break;
+			default:
 				set_led(SYS_LED_PATTERN_OFF, SYS_LED_PRIORITY_HIGHEST);
+				break;
 			}
 			break;
 		case SYS_LED_PATTERN_ONESHOT_NOSLEEP:
 			led_pattern_state++;
-			led_pin_set(SYS_LED_COLOR_DEFAULT, 10000, (led_pattern_state % 2) * 10000);
-			if (led_pattern_state == 6)
+			switch (led_pattern_state)
+			{
+			case 1:
+				led_pin_set(SYS_LED_COLOR_DEFAULT, 10000, 0);
+				k_msleep(400);
+				break;
+			case 2:
+				led_pin_set(SYS_LED_COLOR_DEFAULT, 10000, 10000);
+				k_msleep(400);
+				break;
+			case 3:
+				led_pin_set(SYS_LED_COLOR_DEFAULT, 10000, 0);
+				k_msleep(400);
+				break;
+			default:
 				set_led(SYS_LED_PATTERN_OFF, SYS_LED_PRIORITY_HIGHEST);
-			else
-				k_msleep(80);
+				break;
+			}
+			break;
+		case SYS_LED_PATTERN_ONESHOT_PLUGGED:
+			{
+				const int cycle = 500;
+				const int total = cycle * 5;
+				if (led_pattern_state >= total)
+				{
+					led_pin_set(SYS_LED_COLOR_CHARGING, 10000, 0);
+					set_led(SYS_LED_PATTERN_OFF_FORCE, SYS_LED_PRIORITY_HIGHEST);
+					break;
+				}
+				int phase = led_pattern_state % cycle;
+				int half = cycle / 2;
+				int v = phase > half ? (cycle - phase) : phase;
+				int led_value;
+				if (v < 100)
+					led_value = v * 60;
+				else if (v < 150)
+					led_value = (v - 100) * 40 + 6000;
+				else if (v < 200)
+					led_value = (v - 150) * 30 + 8000;
+				else
+					led_value = (v - 200) * 10 + 9500;
+				led_pin_set(SYS_LED_COLOR_CHARGING, 10000, led_value);
+				led_pattern_state++;
+				k_msleep(5);
+			}
 			break;
 
 		case SYS_LED_PATTERN_ON_PERSIST:
