@@ -647,17 +647,19 @@ static void led_thread(void)
 				break;
 			}
 			break;
-		case SYS_LED_PATTERN_ONESHOT_MAG_DETECT: // single 50ms micro-flicker confirming magnet placement
-			led_pattern_state++;
-			if (led_pattern_state == 1)
+		case SYS_LED_PATTERN_MAG_HOLD: // 1.0s slow fade-in, then hold solid while magnet remains
+			if (led_pattern_state < 200) // 1.0s smooth quadratic fade-in (matches power-on)
 			{
-				led_pin_set(SYS_LED_COLOR_DEFAULT, 10000, 10000);
-				k_msleep(50);
+				int i = led_pattern_state + 1; // 1 -> 200
+				int led_value = (i * i) / 4;   // 0 -> 10000
+				led_pin_set(SYS_LED_COLOR_DEFAULT, 10000, led_value);
+				led_pattern_state++;
+				k_msleep(5);
 			}
 			else
 			{
-				led_pin_set(SYS_LED_COLOR_DEFAULT, 10000, 0);
-				set_led(SYS_LED_PATTERN_OFF, SYS_LED_PRIORITY_HIGHEST);
+				led_pin_set(SYS_LED_COLOR_DEFAULT, 10000, 10000);
+				k_thread_suspend(led_thread_id);
 			}
 			break;
 		case SYS_LED_PATTERN_ONESHOT_PLUGGED:

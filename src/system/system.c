@@ -450,18 +450,18 @@ static void mag_sw_thread(void)
 		}
 		int64_t press_start = k_uptime_get();
 		bool long_handled = false;
-		bool detect_flickered = false;
+		bool hold_led_started = false;
 		while (mag_sw_read())
 		{
 			int64_t held = k_uptime_get() - press_start;
-			if (held >= 40)
+			if (held >= 50)
 			{
 				if (!get_status(SYS_STATUS_BUTTON_PRESSED))
 					set_status(SYS_STATUS_BUTTON_PRESSED, true);
-				if (!detect_flickered)
+				if (!hold_led_started)
 				{
-					detect_flickered = true;
-					set_led(SYS_LED_PATTERN_ONESHOT_MAG_DETECT, SYS_LED_PRIORITY_USER);
+					hold_led_started = true;
+					set_led(SYS_LED_PATTERN_MAG_HOLD, SYS_LED_PRIORITY_USER);
 				}
 			}
 			if (!long_handled && held >= 3000)
@@ -488,7 +488,7 @@ static void mag_sw_thread(void)
 			k_msleep(200);
 			continue;
 		}
-		if (duration >= 40)
+		if (duration >= 50)
 		{
 			k_msleep(50); // ensure magnet has moved away before arming SENSE_LOW
 			if (!mag_sw_read())
@@ -498,7 +498,19 @@ static void mag_sw_thread(void)
 					set_status(SYS_STATUS_BUTTON_PRESSED, false);
 					k_msleep(2000);
 				}
+				else
+				{
+					set_led(SYS_LED_PATTERN_OFF, SYS_LED_PRIORITY_USER);
+				}
 			}
+			else
+			{
+				set_led(SYS_LED_PATTERN_OFF, SYS_LED_PRIORITY_USER);
+			}
+		}
+		else if (hold_led_started)
+		{
+			set_led(SYS_LED_PATTERN_OFF, SYS_LED_PRIORITY_USER);
 		}
 	}
 }
