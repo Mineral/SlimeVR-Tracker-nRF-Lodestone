@@ -4,13 +4,13 @@ Custom SlimeNRF tracker firmware for **Stacked SmolSlime** builds (`promicro_uf2
 
 **Lodestone** lets you **swipe a magnet across a row of trackers to toggle them ON or OFF**, **hold a magnet for 3 seconds to switch between Wake on Motion Mode and NoSleep Mode on the fly**, and keeps your physical button strictly for "in-flight" controls with no accidental DFU triggers.
 
-> **Works with or without a reed switch installed!** `P0.08` uses an internal pull-up, so you can flash **Lodestone** now for Wake on Motion + in-flight button controls + the updated LED language, and add reed switches later without reflashing.
+> **Works with or without a reed switch installed!** `P0.29` uses an internal pull-up, so you can flash **Lodestone** now for Wake on Motion + in-flight button controls + the updated LED language, and add reed switches later without reflashing.
 
 ---
 
 ## What's Different From Upstream
 
-1. **Magnetic Swipe Power Toggle (`P0.08` → `GND`):**
+1. **Magnetic Swipe Power Toggle (`P0.29` → `GND`):**
    - Drag a small magnet across your trackers to wake them ON or put them into Deep Sleep (System OFF).
    - Battery stays permanently connected to `B+`, so trackers still **charge over USB-C while OFF**.
    - **Fails safe:** If a glass reed switch ever cracks open, the tracker keeps working normally via the tactile button (`P0.06`).
@@ -34,7 +34,7 @@ Custom SlimeNRF tracker firmware for **Stacked SmolSlime** builds (`promicro_uf2
 - **Board target:** `promicro_uf2/nrf52840/stackedspi` (ProMicro / SuperMini nRF52840 + SPI IMU such as ICM-45686 with `INT1` on `P0.02` and external 32.768 kHz clock control on `P1.11`)
 - **USB product / serial boot banner:** `SlimeVR SlimeNRF Lodestone Tracker`
 - **Tactile button (`SW0`):** `P0.06` (`006`) ↔ `GND`
-- **Magnetic reed switch (optional):** `P0.08` (`008`) ↔ `GND` *(polarity doesn't matter)*
+- **Magnetic reed switch (optional):** `P0.29` (`029`) ↔ `GND` *(polarity doesn't matter)*
 
 ### Recommended Parts (Reed Switch Mod)
 - **Reed switch:** `MKA-14103` or `GPS-14A` (`2 × 14 mm`, Normally Open / Form A, `10–15 AT` sensitivity)
@@ -50,7 +50,7 @@ Custom 3D-printable enclosure STLs for these Lodestone trackers are planned and 
 
 ## Controls Cheat Sheet
 
-### Magnetic Reed Switch (`P0.08`)
+### Magnetic Reed Switch (`P0.29`)
 | Tracker State | Action | Result |
 |---|---|---|
 | **OFF** (Deep Sleep) | Any magnet swipe | **Power ON** *(includes a 2.5 s boot lockout so a slow drag won't turn it back off)* |

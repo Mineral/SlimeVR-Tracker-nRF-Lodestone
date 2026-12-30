@@ -40,7 +40,7 @@ K_THREAD_DEFINE(button_thread_id, 512, button_thread, NULL, NULL, NULL, BUTTON_T
 #pragma message "Button GPIO does not exist"
 #endif
 
-#if DT_NODE_HAS_PROP(DT_ALIAS(mag_sw), gpios) // Optional magnetic reed switch (P0.08 -> GND)
+#if DT_NODE_HAS_PROP(DT_ALIAS(mag_sw), gpios) // Optional magnetic reed switch (P0.29 -> GND)
 #define MAG_SW_EXISTS true
 static void mag_sw_thread(void);
 K_THREAD_DEFINE(mag_sw_thread_id, 1024, mag_sw_thread, NULL, NULL, NULL, BUTTON_THREAD_PRIORITY, 0, 0);
