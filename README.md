@@ -23,7 +23,7 @@ Custom SlimeNRF tracker firmware for **Stacked SmolSlime** builds (`promicro_uf2
    - **Multi-tap DFU is disabled** on `SW0` so you can't accidentally drop into bootloader mode mid-session.
    - Enter DFU intentionally via USB serial (`dfu`) or by double-shorting the ProMicro's `RST` + `GND` pins.
 4. **Refined LED Language (Dedicated Hardware Charging LED + Clear Red Feedback):**
-   - Plug-in confirmation pulses **5 slow smooth breaths**, then fades out and leaves the red LED dark so it doesn't compete with the board's hardware blue charging LED.
+   - Plug-in confirmation pulses **2 slow smooth breaths**, then fades out and leaves the red LED dark so it doesn't compete with the board's hardware blue charging LED. *(Note: plugging in a powered-OFF tracker charges silently via the blue hardware LED only — nRF52840 Deep Sleep doesn't wake on USB `VBUS`.)*
    - Auto-sleep mode confirmations frame **1 pulse** (`OFF (NoSleep Mode)`) or **2 pulses** (`ON (Wake on Motion Mode)`) inside 400 ms dark pauses so they're unmistakable from any state.
    - Low battery uses the **slow breathing** pulse strictly below **30%** (with 1% hysteresis to clear).
 
@@ -94,7 +94,7 @@ The blue LED is wired directly to the onboard LiPo charger IC and is **not contr
 |---|---|
 | **1.0 s smooth fade-in → 1.0 s solid → 0.25 s fade-out** | **Power ON / Wake** *(from Deep Sleep or WoM)* |
 | **0.25 s solid bright → 1.0 s smooth fade-out** | **Power OFF** *(Deep Sleep)* |
-| **5 slow smooth breaths → fades off** | **Plugged in (USB)** *(stays dark afterward so the blue charging LED is clear)* |
+| **2 slow smooth breaths → fades off** | **Plugged in (USB while ON)** *(stays dark afterward so the blue charging LED is clear; OFF trackers charge silently via blue LED only)* |
 | **Slow smooth breathing (continuous)** | **Low battery (`< 30%`, unplugged; clears at `31%`)** |
 
 #### Notifications & Confirmations *(`300 ms` brackets, `400 ms` ON / `200 ms` gap)*

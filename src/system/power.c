@@ -708,10 +708,20 @@ static void power_thread(void)
 		else if ((!adc_abnormal && !chg_ret) && get_status(SYS_STATUS_SYSTEM_ERROR))
 			set_status(SYS_STATUS_SYSTEM_ERROR, false);
 
+		static bool prev_chg_crit = false;
 		if (chg_ret)
-			set_led(SYS_LED_PATTERN_CRITICAL, SYS_LED_PRIORITY_CRITICAL);
-		else
+		{
+			if (!prev_chg_crit)
+			{
+				prev_chg_crit = true;
+				set_led(SYS_LED_PATTERN_CRITICAL, SYS_LED_PRIORITY_CRITICAL);
+			}
+		}
+		else if (prev_chg_crit)
+		{
+			prev_chg_crit = false;
 			set_led(SYS_LED_PATTERN_OFF, SYS_LED_PRIORITY_CRITICAL);
+		}
 
 		static bool plugged_led_triggered = false;
 		static bool plugged_temp_warn = false;

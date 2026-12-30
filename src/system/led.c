@@ -650,7 +650,7 @@ static void led_thread(void)
 		case SYS_LED_PATTERN_ONESHOT_PLUGGED:
 			{
 				const int cycle = 500;
-				const int total = cycle * 5;
+				const int total = cycle * 2;
 				if (led_pattern_state >= total)
 				{
 					led_pin_set(SYS_LED_COLOR_CHARGING, 10000, 0);

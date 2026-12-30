@@ -59,7 +59,7 @@ enum sys_led_pattern {
 	SYS_LED_PATTERN_ONESHOT_AUTOSLEEP_ON, // 300ms off, 3x (400ms on, 200ms gap), 300ms off	// Wake on Motion Mode
 	SYS_LED_PATTERN_ONESHOT_NOSLEEP, // 300ms off, 4x (400ms on, 200ms gap), 300ms off	// NoSleep Mode
 	SYS_LED_PATTERN_ONESHOT_CALIB_FAIL, // 300ms off, 2x 100ms rapid, 300ms off			// Error   | calibration failed
-	SYS_LED_PATTERN_ONESHOT_PLUGGED, // 5 slow smooth breaths fading out, then OFF_FORCE while plugged in
+	SYS_LED_PATTERN_ONESHOT_PLUGGED, // 2 slow smooth breaths fading out, then OFF_FORCE while plugged in
 
 	SYS_LED_PATTERN_ON_PERSIST, // 20% duty cycle									// Success | indicates charged
 	SYS_LED_PATTERN_LONG_PERSIST, // 20% duty cycle, 500ms on 500ms off				// Charging| indicates low battery
