@@ -90,21 +90,24 @@ void icm45_shutdown(void)
 //	ireg_buf[1] = ICM45686_IPREG_BAR_REG_61;
 //	ireg_buf[2] = 0xBB & ~0x10; // set internal pull down resistors for AP pins (pin 11)
 //	err |= ssi_burst_write(SENSOR_INTERFACE_DEV_IMU, ICM45686_IREG_ADDR_15_8, ireg_buf, 3); // write buffer
-	// Wait to finish reset
-	uint8_t rst_state;
-	while(true) {
+	// Wait to finish reset (bounded to 100ms so shutdown can never hang forever)
+	uint8_t rst_state = 0;
+	int64_t reset_start = k_uptime_get();
+	while (k_uptime_get() - reset_start < 100) {
 		err |= ssi_reg_read_byte(SENSOR_INTERFACE_DEV_IMU, ICM45686_INT1_STATUS0, &rst_state);
 		if (err) {
 			LOG_ERR("Communication error when reading reset state");
 			break;
 		}
-		if((rst_state & 0x80) != 0x80) {
+		if ((rst_state & 0x80) != 0x80) {
 			k_usleep(10);
 			LOG_DBG("IMU reset is pending (0x%02x), waiting...", rst_state);
 		} else {
 			break;
 		}
 	}
+	if (!err && (rst_state & 0x80) != 0x80)
+		LOG_WRN("IMU reset wait timed out (0x%02x)", rst_state);
 	if (err)
 		LOG_ERR("Communication error");
 }

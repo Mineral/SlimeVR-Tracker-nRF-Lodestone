@@ -26,7 +26,7 @@ LED priorities (0 is highest)
 #define SYS_LED_PRIORITY_CHARGER 6
 #define SYS_LED_PRIORITY_WARN 7
 #define SYS_LED_PRIORITY_SYSTEM 8
-#define SYS_LED_PATTERN_DEPTH 8
+#define SYS_LED_PATTERN_DEPTH 9
 
 // RGB
 // Red, Green, Blue
@@ -50,28 +50,29 @@ enum sys_led_pattern {
 	SYS_LED_PATTERN_LONG, // rapid double-flash: 100ms on/off/on + 400ms off			// Default | waiting to settle (ZRO/6-side)
 	SYS_LED_PATTERN_FLASH, // 200ms on 200ms off									// Default | indicates readiness
 
-	SYS_LED_PATTERN_ONESHOT_WAKE, // 250ms fast fade-in + 150ms solid					// Success | wake from timeout
-	SYS_LED_PATTERN_ONESHOT_POWERON, // 400ms fast fade-in + 250ms solid				// Success | wake from shutdown
-	SYS_LED_PATTERN_ONESHOT_POWEROFF, // 200ms solid bright, 1000ms smooth fade to 0, OFF_FORCE				// Shutdown
+	SYS_LED_PATTERN_ONESHOT_WAKE, // 1.0s fade-in + 1.0s solid + 0.25s fade-out			// Success | wake from timeout
+	SYS_LED_PATTERN_ONESHOT_POWERON, // 1.0s fade-in + 1.0s solid + 0.25s fade-out		// Success | wake from shutdown
+	SYS_LED_PATTERN_ONESHOT_POWEROFF, // 0.25s solid bright + 1.0s smooth fade-out		// Shutdown
 
-	SYS_LED_PATTERN_ONESHOT_PROGRESS, // 250ms off, 2x 100ms flash, 250ms off			// Success | 6-side step captured
-	SYS_LED_PATTERN_ONESHOT_COMPLETE, // 400ms off, 3x (400ms on, 250ms off), 400ms off				// Success
-	SYS_LED_PATTERN_ONESHOT_AUTOSLEEP_ON, // 400ms off, 2x (400ms on, 250ms off), 400ms off (Wake on Motion Mode)
-	SYS_LED_PATTERN_ONESHOT_NOSLEEP, // 400ms off, 400ms on, 400ms off (NoSleep Mode)
+	SYS_LED_PATTERN_ONESHOT_PROGRESS, // 300ms off + 400ms on (no end bracket)			// Success | 6-side face captured
+	SYS_LED_PATTERN_ONESHOT_COMPLETE, // 300ms off, 2x (400ms on, 200ms gap), 300ms off	// Success | calib/pair complete
+	SYS_LED_PATTERN_ONESHOT_AUTOSLEEP_ON, // 300ms off, 3x (400ms on, 200ms gap), 300ms off	// Wake on Motion Mode
+	SYS_LED_PATTERN_ONESHOT_NOSLEEP, // 300ms off, 4x (400ms on, 200ms gap), 300ms off	// NoSleep Mode
+	SYS_LED_PATTERN_ONESHOT_CALIB_FAIL, // 300ms off, 2x 100ms rapid, 300ms off			// Error   | calibration failed
 	SYS_LED_PATTERN_ONESHOT_PLUGGED, // 5 slow smooth breaths fading out, then OFF_FORCE while plugged in
 
 	SYS_LED_PATTERN_ON_PERSIST, // 20% duty cycle									// Success | indicates charged
 	SYS_LED_PATTERN_LONG_PERSIST, // 20% duty cycle, 500ms on 500ms off				// Charging| indicates low battery
-	SYS_LED_PATTERN_PULSE_PERSIST, // 5000ms pulsing								// Charging| indicates charging
-	SYS_LED_PATTERN_ACTIVE_PERSIST, // 300ms on 9700ms off							// Default | indicates normal operation
+	SYS_LED_PATTERN_PULSE_PERSIST, // 5000ms pulsing								// Low battery (<30%)
+	SYS_LED_PATTERN_ACTIVE_PERSIST, // 1000ms on, 13000ms off (14s beacon)			// Default | active & streaming
 
-	SYS_LED_PATTERN_ERROR_A, // 500ms on 500ms off, 2 times, every 5000ms			// Error
-	SYS_LED_PATTERN_ERROR_B, // 500ms on 500ms off, 3 times, every 5000ms			// Error
-	SYS_LED_PATTERN_ERROR_C, // 500ms on 500ms off, 4 times, every 5000ms			// Error
+	SYS_LED_PATTERN_ERROR_A, // 5x 100ms rapid + 1000ms pause						// Error   | sensor/IMU error
+	SYS_LED_PATTERN_ERROR_B, // 3x 100ms rapid + 1000ms pause						// Error   | receiver not found
+	SYS_LED_PATTERN_ERROR_C, // 6x 100ms rapid + 1000ms pause						// Error   | system/hardware error
 	SYS_LED_PATTERN_ERROR_D, // 500ms on 500ms off (same as SYS_LED_PATTERN_LONG)	// Error
 
-	SYS_LED_PATTERN_WARNING, // 500ms on 500ms off									// Charging| indicates charger disabled
-	SYS_LED_PATTERN_CRITICAL, // 200ms on 200ms off									// Error   | indicates temperature warning
+	SYS_LED_PATTERN_WARNING, // 4x 100ms rapid + 1000ms pause						// Warning | thermal warning
+	SYS_LED_PATTERN_CRITICAL, // 100ms on 100ms off									// Error   | critical charger fault
 };
 
 enum sys_led_color {

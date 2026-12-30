@@ -485,7 +485,10 @@ static void mag_sw_thread(void)
 			if (!mag_sw_read())
 			{
 				if (!sys_user_shutdown())
-					k_thread_abort(mag_sw_thread_id);
+				{
+					set_status(SYS_STATUS_BUTTON_PRESSED, false);
+					k_msleep(2000);
+				}
 			}
 		}
 	}
@@ -541,7 +544,10 @@ static void button_thread(void)
 			num_presses = 0;
 			last_press = 0;
 			if (!sys_user_shutdown())
-				k_thread_abort(button_thread_id);
+			{
+				set_status(SYS_STATUS_BUTTON_PRESSED, false);
+				k_msleep(2000);
+			}
 			else
 				set_status(SYS_STATUS_BUTTON_PRESSED, false);
 		}
@@ -623,7 +629,7 @@ int sys_user_shutdown(void)
 	LOG_INF("User shutdown requested");
 	reboot_counter_write(0); // shutdown flag
 	int64_t start_time = k_uptime_get();
-	while (k_uptime_get() - start_time < 1250) // let solid + smooth fade-out finish
+	while (k_uptime_get() - start_time < 1300) // let solid + smooth fade-out finish
 		k_msleep(10);
 	while (button_read() || mag_sw_read()) // wait for release before arming SENSE_LOW wake
 		k_msleep(10);

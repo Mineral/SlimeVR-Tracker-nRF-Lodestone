@@ -346,7 +346,7 @@ static void sensor_calibrate_imu()
 	set_led(SYS_LED_PATTERN_LONG, SYS_LED_PRIORITY_SENSOR);
 	if (!wait_for_motion(false, 6)) // Wait for accelerometer to settle, timeout 3s
 	{
-		set_led(SYS_LED_PATTERN_OFF, SYS_LED_PRIORITY_SENSOR);
+		set_led(SYS_LED_PATTERN_ONESHOT_CALIB_FAIL, SYS_LED_PRIORITY_SENSOR);
 		return; // Timeout, calibration failed
 	}
 
@@ -364,7 +364,7 @@ static void sensor_calibrate_imu()
 		if (err)
 		{
 			LOG_WRN("IMU specific calibration was not completed properly");
-			set_led(SYS_LED_PATTERN_OFF, SYS_LED_PRIORITY_SENSOR);
+			set_led(SYS_LED_PATTERN_ONESHOT_CALIB_FAIL, SYS_LED_PRIORITY_SENSOR);
 			return; // Calibration failed
 		}
 		LOG_INF("Finished IMU specific calibration");
@@ -390,7 +390,7 @@ static void sensor_calibrate_imu()
 	}
 	if (sensor_calibration_validate(a_bias, g_bias, false))
 	{
-		set_led(SYS_LED_PATTERN_OFF, SYS_LED_PRIORITY_SENSOR);
+		set_led(SYS_LED_PATTERN_ONESHOT_CALIB_FAIL, SYS_LED_PRIORITY_SENSOR);
 		LOG_INF("Restoring previous calibration");
 		if (!use_6_side)
 			LOG_INF("Accelerometer bias: %.5f %.5f %.5f", (double)accelBias[0], (double)accelBias[1], (double)accelBias[2]);
@@ -435,7 +435,7 @@ static void sensor_calibrate_6_side(void)
 	}
 	if (sensor_calibration_validate_6_side(a_inv, false))
 	{
-		set_led(SYS_LED_PATTERN_OFF, SYS_LED_PRIORITY_SENSOR);
+		set_led(SYS_LED_PATTERN_ONESHOT_CALIB_FAIL, SYS_LED_PRIORITY_SENSOR);
 		LOG_INF("Restoring previous calibration");
 		LOG_INF("Accelerometer matrix:");
 		for (int i = 0; i < 3; i++)

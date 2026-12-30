@@ -88,20 +88,39 @@ The blue LED is wired directly to the onboard LiPo charger IC and is **not contr
 | Off | Fully charged or unplugged |
 
 ### Red LED (`P0.15` — Firmware-Controlled)
+
+#### Power & Battery *(Fades & Breaths)*
 | Pattern | Meaning |
 |---|---|
-| **400 ms off → 2 pulses → 400 ms off** | **Auto-sleep: ON (Wake on Motion Mode)** |
-| **400 ms off → 1 pulse → 400 ms off** | **Auto-sleep: OFF (NoSleep Mode)** |
-| **5 slow smooth breaths → fades off** | **Plugged in (USB)** *(stays off afterward so the blue charging LED is clear)* |
-| **Slow smooth breathing (continuous)** | **Low battery (`< 30%`, unplugged)** |
-| 1 short flash every ~10 s | Active & streaming normally |
-| **Fast smooth fade-in → brief solid hold** | **Powering ON / Waking** *(400 ms fade from Deep Sleep, 250 ms from WoM)* |
-| **Solid bright → 1 s smooth fade to dark** | **Powering OFF** (Deep Sleep) |
-| **Rapid double-flash (repeating)** | **Waiting to sit still** *(ZRO / 6-side calibration)* |
-| **Constant rapid flash (`100 ms`)** | **Pairing mode** |
-| **250 ms off → rapid double-flash → 250 ms off** | **6-side face captured** *(flip to next side)* |
-| **400 ms off → 3 pulses → 400 ms off** | **Calibration / Action complete** *(ZRO / 6-side / Pairing)* |
-| 2 / 3 / 4 long blinks every 5 s | Sensor / Connection / Hardware error |
+| **1.0 s smooth fade-in → 1.0 s solid → 0.25 s fade-out** | **Power ON / Wake** *(from Deep Sleep or WoM)* |
+| **0.25 s solid bright → 1.0 s smooth fade-out** | **Power OFF** *(Deep Sleep)* |
+| **5 slow smooth breaths → fades off** | **Plugged in (USB)** *(stays dark afterward so the blue charging LED is clear)* |
+| **Slow smooth breathing (continuous)** | **Low battery (`< 30%`, unplugged; clears at `31%`)** |
+
+#### Notifications & Confirmations *(`300 ms` brackets, `400 ms` ON / `200 ms` gap)*
+| Pattern | Meaning |
+|---|---|
+| **1.0 s solid every 14 s** *(13 s off / 1 s on)* | **Active & streaming beacon** |
+| **2 pulses** (`300 off → 400 on / 200 off / 400 on → 300 off`) | **Calibration / Pairing succeeded** |
+| **3 pulses** (`300 off → 3× 400 on / 200 gap → 300 off`) | **Auto-sleep: ON (Wake on Motion Mode)** |
+| **4 pulses** (`300 off → 4× 400 on / 200 gap → 300 off`) | **Auto-sleep: OFF (NoSleep Mode)** |
+
+#### User Intervention Required
+| Pattern | Meaning |
+|---|---|
+| **Rapid double-flash (repeating)** *(100 on/off/on + 400 off)* | **Waiting to sit still** *(ZRO / 6-side calibration)* |
+| **Solid bright** | **Sampling now** *(do not move)* |
+| **300 ms off → 400 ms on** *(front bracket only)* | **6-side face captured** *(flip to next side)* |
+| **Constant rapid flash (`100 ms` on/off)** | **Pairing mode** *(until paired or timed out)* |
+
+#### Errors & Failures *(BIOS Codes: `100 ms` rapid pulses, `1.0 s` repeat pause)*
+| Pulses | Meaning |
+|---|---|
+| **2 rapid pulses** *(`300 ms` front & back brackets, oneshot)* | **Calibration failed / aborted** *(ZRO or 6-side)* |
+| **3 rapid pulses** *(repeating)* | **Receiver not found** |
+| **4 rapid pulses** *(repeating)* | **Thermal warning** *(charger `< 5 °C` or `> 45 °C`)* |
+| **5 rapid pulses** *(repeating)* | **Sensor / IMU error** |
+| **6 rapid pulses** *(repeating)* | **System / Hardware error** |
 
 ---
 

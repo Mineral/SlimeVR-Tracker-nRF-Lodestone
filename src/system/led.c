@@ -10,8 +10,54 @@
 
 LOG_MODULE_REGISTER(led, LOG_LEVEL_INF);
 
+#if LED_EXISTS || LED_STRIP_EXISTS
+static void step_notification_pulses(enum sys_led_color color, int pulses)
+{
+	int s = led_pattern_state++;
+	if (s == 0 || s == pulses * 2)
+	{
+		led_pin_set(color, 10000, 0);
+		k_msleep(300);
+	}
+	else if (s < pulses * 2)
+	{
+		bool on = (s % 2) == 1;
+		led_pin_set(color, 10000, on ? 10000 : 0);
+		k_msleep(on ? 400 : 200);
+	}
+	else
+	{
+		led_pin_set(color, 10000, 0);
+		set_led(SYS_LED_PATTERN_OFF, SYS_LED_PRIORITY_HIGHEST);
+	}
+}
+
+static void step_bios_error(enum sys_led_color color, int pulses)
+{
+	int s = led_pattern_state;
+	if ((s % 2) == 0)
+	{
+		led_pin_set(color, 10000, 10000);
+		led_pattern_state++;
+		k_msleep(100);
+	}
+	else if (s < pulses * 2 - 1)
+	{
+		led_pin_set(color, 10000, 0);
+		led_pattern_state++;
+		k_msleep(100);
+	}
+	else
+	{
+		led_pin_set(color, 10000, 0);
+		led_pattern_state = 0;
+		k_msleep(1000);
+	}
+}
+#endif
+
 static void led_thread(void);
-K_THREAD_DEFINE(led_thread_id, 512, led_thread, NULL, NULL, NULL, LED_THREAD_PRIORITY, 0, 0);
+K_THREAD_DEFINE(led_thread_id, 768, led_thread, NULL, NULL, NULL, LED_THREAD_PRIORITY, 0, 0);
 
 #define ZEPHYR_USER_NODE DT_PATH(zephyr_user)
 
@@ -387,6 +433,52 @@ void led_override(enum user_led_pattern pattern, uint8_t r, uint8_t g, uint8_t b
 	}
 }
 
+#if LED_EXISTS || LED_STRIP_EXISTS
+static void step_notification_pulses(enum sys_led_color color, int pulses)
+{
+	int s = led_pattern_state++;
+	if (s == 0 || s == pulses * 2)
+	{
+		led_pin_set(color, 10000, 0);
+		k_msleep(300);
+	}
+	else if (s < pulses * 2)
+	{
+		bool on = (s % 2) == 1;
+		led_pin_set(color, 10000, on ? 10000 : 0);
+		k_msleep(on ? 400 : 200);
+	}
+	else
+	{
+		led_pin_set(color, 10000, 0);
+		set_led(SYS_LED_PATTERN_OFF, SYS_LED_PRIORITY_HIGHEST);
+	}
+}
+
+static void step_bios_error(enum sys_led_color color, int pulses)
+{
+	int s = led_pattern_state;
+	if ((s % 2) == 0)
+	{
+		led_pin_set(color, 10000, 10000);
+		led_pattern_state++;
+		k_msleep(100);
+	}
+	else if (s < pulses * 2 - 1)
+	{
+		led_pin_set(color, 10000, 0);
+		led_pattern_state++;
+		k_msleep(100);
+	}
+	else
+	{
+		led_pin_set(color, 10000, 0);
+		led_pattern_state = 0;
+		k_msleep(1000);
+	}
+}
+#endif
+
 static void led_thread(void)
 {
 #if !LED_EXISTS && !LED_STRIP_EXISTS
@@ -446,38 +538,28 @@ static void led_thread(void)
 			break;
 
 		case SYS_LED_PATTERN_ONESHOT_WAKE:
-			if (led_pattern_state < 50) // 250ms fast quadratic fade-in
-			{
-				led_pattern_state++;
-				int led_value = led_pattern_state * led_pattern_state * 4; // 4 -> 10000
-				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, led_value);
-				k_msleep(5);
-			}
-			else if (led_pattern_state == 50) // 150ms solid hold
-			{
-				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 10000);
-				led_pattern_state++;
-				k_msleep(150);
-			}
-			else
-			{
-				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 0);
-				set_led(SYS_LED_PATTERN_OFF, SYS_LED_PRIORITY_HIGHEST);
-			}
-			break;
 		case SYS_LED_PATTERN_ONESHOT_POWERON:
-			if (led_pattern_state < 80) // 400ms fast quadratic fade-in
+			if (led_pattern_state < 200) // 1.0s smooth quadratic fade-in
 			{
-				led_pattern_state++;
-				int led_value = (led_pattern_state * led_pattern_state * 10000) / 6400; // 1 -> 10000
+				int i = led_pattern_state + 1; // 1 -> 200
+				int led_value = (i * i) / 4;   // 0 -> 10000
 				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, led_value);
+				led_pattern_state++;
 				k_msleep(5);
 			}
-			else if (led_pattern_state == 80) // 250ms solid hold
+			else if (led_pattern_state == 200) // 1.0s solid bright hold
 			{
 				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 10000);
 				led_pattern_state++;
-				k_msleep(250);
+				k_msleep(1000);
+			}
+			else if (led_pattern_state <= 250) // 0.25s rapid smooth fade-out
+			{
+				int rem = 251 - led_pattern_state; // 50 -> 1
+				int led_value = rem * rem * 4;     // 10000 -> 4
+				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, led_value);
+				led_pattern_state++;
+				k_msleep(5);
 			}
 			else
 			{
@@ -487,16 +569,16 @@ static void led_thread(void)
 			break;
 		case SYS_LED_PATTERN_ONESHOT_POWEROFF:
 			{
-				if (led_pattern_state < 40) // 200ms solid bright
+				if (led_pattern_state < 50) // 0.25s solid bright catch
 				{
 					led_pin_set(SYS_LED_COLOR_CHARGING, 10000, 10000);
 					led_pattern_state++;
 					k_msleep(5);
 				}
-				else if (led_pattern_state < 240) // 1000ms smooth perceptual fade to 0
+				else if (led_pattern_state < 250) // 1.0s smooth quadratic fade-out
 				{
-					int rem = 240 - led_pattern_state; // 200 down to 1
-					int led_value = (rem * rem) / 4;   // 10000 down to 0
+					int rem = 250 - led_pattern_state; // 200 -> 1
+					int led_value = (rem * rem) / 4;   // 10000 -> 0
 					led_pin_set(SYS_LED_COLOR_CHARGING, 10000, led_value);
 					led_pattern_state++;
 					k_msleep(5);
@@ -509,116 +591,56 @@ static void led_thread(void)
 			}
 			break;
 
-		case SYS_LED_PATTERN_ONESHOT_PROGRESS:
+		case SYS_LED_PATTERN_ONESHOT_PROGRESS: // 300ms front bracket + 400ms pulse (no end bracket)
+			led_pattern_state++;
+			if (led_pattern_state == 1)
+			{
+				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 0);
+				k_msleep(300);
+			}
+			else if (led_pattern_state == 2)
+			{
+				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 10000);
+				k_msleep(400);
+			}
+			else
+			{
+				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 0);
+				set_led(SYS_LED_PATTERN_OFF, SYS_LED_PRIORITY_HIGHEST);
+			}
+			break;
+		case SYS_LED_PATTERN_ONESHOT_COMPLETE: // 2 confirmation pulses
+			step_notification_pulses(SYS_LED_COLOR_SUCCESS, 2);
+			break;
+		case SYS_LED_PATTERN_ONESHOT_AUTOSLEEP_ON: // 3 confirmation pulses
+			step_notification_pulses(SYS_LED_COLOR_SUCCESS, 3);
+			break;
+		case SYS_LED_PATTERN_ONESHOT_NOSLEEP: // 4 confirmation pulses
+			step_notification_pulses(SYS_LED_COLOR_DEFAULT, 4);
+			break;
+		case SYS_LED_PATTERN_ONESHOT_CALIB_FAIL: // 300ms bracket + 2x 100ms rapid + 300ms bracket
 			led_pattern_state++;
 			switch (led_pattern_state)
 			{
 			case 1:
-				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 0);
-				k_msleep(250);
+				led_pin_set(SYS_LED_COLOR_ERROR, 10000, 0);
+				k_msleep(300);
 				break;
 			case 2:
-				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 10000);
+				led_pin_set(SYS_LED_COLOR_ERROR, 10000, 10000);
 				k_msleep(100);
 				break;
 			case 3:
-				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 0);
+				led_pin_set(SYS_LED_COLOR_ERROR, 10000, 0);
 				k_msleep(100);
 				break;
 			case 4:
-				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 10000);
+				led_pin_set(SYS_LED_COLOR_ERROR, 10000, 10000);
 				k_msleep(100);
 				break;
 			case 5:
-				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 0);
-				k_msleep(250);
-				break;
-			default:
-				set_led(SYS_LED_PATTERN_OFF, SYS_LED_PRIORITY_HIGHEST);
-				break;
-			}
-			break;
-		case SYS_LED_PATTERN_ONESHOT_COMPLETE:
-			led_pattern_state++;
-			switch (led_pattern_state)
-			{
-			case 1:
-				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 0);
-				k_msleep(400);
-				break;
-			case 2:
-				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 10000);
-				k_msleep(400);
-				break;
-			case 3:
-				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 0);
-				k_msleep(250);
-				break;
-			case 4:
-				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 10000);
-				k_msleep(400);
-				break;
-			case 5:
-				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 0);
-				k_msleep(250);
-				break;
-			case 6:
-				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 10000);
-				k_msleep(400);
-				break;
-			case 7:
-				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 0);
-				k_msleep(400);
-				break;
-			default:
-				set_led(SYS_LED_PATTERN_OFF, SYS_LED_PRIORITY_HIGHEST);
-				break;
-			}
-			break;
-		case SYS_LED_PATTERN_ONESHOT_AUTOSLEEP_ON:
-			led_pattern_state++;
-			switch (led_pattern_state)
-			{
-			case 1:
-				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 0);
-				k_msleep(400);
-				break;
-			case 2:
-				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 10000);
-				k_msleep(400);
-				break;
-			case 3:
-				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 0);
-				k_msleep(250);
-				break;
-			case 4:
-				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 10000);
-				k_msleep(400);
-				break;
-			case 5:
-				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 0);
-				k_msleep(400);
-				break;
-			default:
-				set_led(SYS_LED_PATTERN_OFF, SYS_LED_PRIORITY_HIGHEST);
-				break;
-			}
-			break;
-		case SYS_LED_PATTERN_ONESHOT_NOSLEEP:
-			led_pattern_state++;
-			switch (led_pattern_state)
-			{
-			case 1:
-				led_pin_set(SYS_LED_COLOR_DEFAULT, 10000, 0);
-				k_msleep(400);
-				break;
-			case 2:
-				led_pin_set(SYS_LED_COLOR_DEFAULT, 10000, 10000);
-				k_msleep(400);
-				break;
-			case 3:
-				led_pin_set(SYS_LED_COLOR_DEFAULT, 10000, 0);
-				k_msleep(400);
+				led_pin_set(SYS_LED_COLOR_ERROR, 10000, 0);
+				k_msleep(300);
 				break;
 			default:
 				set_led(SYS_LED_PATTERN_OFF, SYS_LED_PRIORITY_HIGHEST);
@@ -678,26 +700,20 @@ static void led_thread(void)
 			led_pin_set(SYS_LED_COLOR_CHARGING, 10000, led_value);
 			k_msleep(5);
 			break;
-		case SYS_LED_PATTERN_ACTIVE_PERSIST: // off duration first because the device may turn on multiple times rapidly and waste battery power
+		case SYS_LED_PATTERN_ACTIVE_PERSIST: // 13s off, 1s solid beacon (14s cycle)
 			led_pattern_state = (led_pattern_state + 1) % 2;
 			led_pin_set(SYS_LED_COLOR_DEFAULT, 10000, !led_pattern_state * 10000);
-			k_msleep(led_pattern_state ? 9700 : 300);
+			k_msleep(led_pattern_state ? 13000 : 1000);
 			break;
 
-		case SYS_LED_PATTERN_ERROR_A: // TODO: should this use 20% duty cycle?
-			led_pattern_state = (led_pattern_state + 1) % 10;
-			led_pin_set(SYS_LED_COLOR_ERROR, 10000, (led_pattern_state < 4 && led_pattern_state % 2) * 10000);
-			k_msleep(500);
+		case SYS_LED_PATTERN_ERROR_A: // 5 rapid 100ms pulses (sensor/IMU error)
+			step_bios_error(SYS_LED_COLOR_ERROR, 5);
 			break;
-		case SYS_LED_PATTERN_ERROR_B:
-			led_pattern_state = (led_pattern_state + 1) % 10;
-			led_pin_set(SYS_LED_COLOR_ERROR, 10000, (led_pattern_state < 6 && led_pattern_state % 2) * 10000);
-			k_msleep(500);
+		case SYS_LED_PATTERN_ERROR_B: // 3 rapid 100ms pulses (receiver not found)
+			step_bios_error(SYS_LED_COLOR_ERROR, 3);
 			break;
-		case SYS_LED_PATTERN_ERROR_C:
-			led_pattern_state = (led_pattern_state + 1) % 10;
-			led_pin_set(SYS_LED_COLOR_ERROR, 10000, (led_pattern_state < 8 && led_pattern_state % 2) * 10000);
-			k_msleep(500);
+		case SYS_LED_PATTERN_ERROR_C: // 6 rapid 100ms pulses (system/hardware error)
+			step_bios_error(SYS_LED_COLOR_ERROR, 6);
 			break;
 		case SYS_LED_PATTERN_ERROR_D:
 			led_pattern_state = (led_pattern_state + 1) % 2;
@@ -705,10 +721,8 @@ static void led_thread(void)
 			k_msleep(500);
 			break;
 
-		case SYS_LED_PATTERN_WARNING:
-			led_pattern_state = (led_pattern_state + 1) % 2;
-			led_pin_set(SYS_LED_COLOR_CHARGING, 10000, led_pattern_state * 10000);
-			k_msleep(500);
+		case SYS_LED_PATTERN_WARNING: // 4 rapid 100ms pulses (thermal warning)
+			step_bios_error(SYS_LED_COLOR_CHARGING, 4);
 			break;
 		case SYS_LED_PATTERN_CRITICAL:
 			led_pattern_state = (led_pattern_state + 1) % 2;

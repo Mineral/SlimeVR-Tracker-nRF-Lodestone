@@ -406,7 +406,7 @@ static void sys_system_off(bool silent) // TODO: add timeout
 //	retained_update();
 	if (!silent)
 	{
-		while (k_uptime_get() - start_time < 1250) // wait for pattern to complete
+		while (k_uptime_get() - start_time < 1300) // wait for pattern to complete
 			k_msleep(1);
 		set_led(SYS_LED_PATTERN_OFF_FORCE, SYS_LED_PRIORITY_HIGHEST);
 	}
