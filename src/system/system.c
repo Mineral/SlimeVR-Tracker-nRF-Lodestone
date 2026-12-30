@@ -535,36 +535,15 @@ static void button_thread(void)
 			num_presses = 0;
 			set_status(SYS_STATUS_BUTTON_PRESSED, false);
 		}
-		if (press_time && k_uptime_get() - press_time >= 2000 && button_read()) // Button is being held
+		if (press_time && k_uptime_get() - press_time >= 1500 && button_read()) // Button held >= 1.5s: power off
 		{
-			bool pairing_triggered = false;
-			while (button_read())
-			{
-				if (k_uptime_get() - press_time >= 5000)
-				{
-					LOG_INF("Pairing requested (5s hold)");
-					pairing_request_pair();
-					pairing_triggered = true;
-					while (button_read())
-						k_msleep(20);
-					press_time = 0;
-					num_presses = 0;
-					last_press = 0;
-					set_status(SYS_STATUS_BUTTON_PRESSED, false);
-					break;
-				}
-				k_msleep(20);
-			}
-			if (!pairing_triggered && press_time != 0)
-			{
-				press_time = 0;
-				num_presses = 0;
-				last_press = 0;
-				if (!sys_user_shutdown())
-					k_thread_abort(button_thread_id);
-				else
-					set_status(SYS_STATUS_BUTTON_PRESSED, false);
-			}
+			press_time = 0;
+			num_presses = 0;
+			last_press = 0;
+			if (!sys_user_shutdown())
+				k_thread_abort(button_thread_id);
+			else
+				set_status(SYS_STATUS_BUTTON_PRESSED, false);
 		}
 		if (!press_time && !last_press)
 			k_thread_suspend(button_thread_id);
@@ -637,27 +616,19 @@ bool stby_read(void)
 
 int sys_user_shutdown(void)
 {
-	int64_t start_time = k_uptime_get();
 	if (!CONFIG_0_SETTINGS_READ(CONFIG_0_USER_SHUTDOWN)) // return if shutdown isn't enabled
 		return 1;
-	connection_set_shutdown(); // propogate shutdown
+	connection_set_shutdown(); // propagate shutdown
 	set_led(SYS_LED_PATTERN_ONESHOT_POWEROFF, SYS_LED_PRIORITY_USER);
-	while (button_read() || mag_sw_read()) // Wait for button and magnet reed switch to release
-		k_msleep(1);
-	start_time = k_uptime_get(); // play full power-off blink pattern after release
 	LOG_INF("User shutdown requested");
 	reboot_counter_write(0); // shutdown flag
-	while (!button_read() && !mag_sw_read()) // waiting for pattern, if button or magnet is triggered again break and reboot immedately
-	{
-		if (k_uptime_get() - start_time > 650) // length of pattern elapsed
-		{
-			sys_request_system_silent_off(false); // pattern already played
-			return 0;
-		}
-		k_msleep(1);
-	}
-	set_led(SYS_LED_PATTERN_OFF_FORCE, SYS_LED_PRIORITY_USER); // pattern not done, force off
-	sys_request_system_reboot(false);
+	int64_t start_time = k_uptime_get();
+	while (k_uptime_get() - start_time < 1250) // let solid + smooth fade-out finish
+		k_msleep(10);
+	while (button_read() || mag_sw_read()) // wait for release before arming SENSE_LOW wake
+		k_msleep(10);
+	k_msleep(50); // brief debounce after release
+	sys_request_system_silent_off(false); // LED is already faded to OFF_FORCE
 	return 0;
 }
 

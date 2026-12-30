@@ -58,9 +58,10 @@ Custom SlimeNRF tracker firmware for **Stacked SmolSlime** builds (`promicro_uf2
 | Tracker State | Action | Result |
 |---|---|---|
 | **OFF** (Deep Sleep) | **1 press** | **Power ON** |
+| **OFF** (Deep Sleep) | **Hold `≥ 5 seconds`** | **Pairing Mode** *(LED blinks 1×/sec; tracker stays ON on release)* |
+| **ON** (Awake) | **1 press** | **Ignored** *(bump-safe)* |
 | **ON** (Awake) | **2 quick presses** | **Gyro ZRO Calibration** *(set tracker still on a flat surface)* |
-| **ON** (Awake) | **Hold `2 – 5 seconds`** (release) | **Power OFF** (Deep Sleep) |
-| **ON** or **Waking** | **Hold `≥ 5 seconds`** | **Pairing Mode** *(LED blinks 1×/sec; tracker stays ON on release)* |
+| **ON** (Awake) | **Hold `1.5 seconds`** | **Power OFF** *(LED lights up bright and smoothly fades out to dark; safe to keep holding until dark)* |
 | **ON** (Awake) | 4+ quick presses | **Ignored** *(no accidental DFU)* |
 
 ### USB Serial Console Commands (`115200` baud, DTR enabled)
@@ -92,8 +93,8 @@ The blue LED is wired directly to the onboard LiPo charger IC and is **not contr
 | **Slow smooth breathing (continuous)** | **Low battery (`< 30%`, unplugged)** |
 | 1 short flash every ~10 s | Active & streaming normally |
 | 2 quick flashes on wake | Woke from Deep Sleep |
-| 3 quick flashes then off | Entering Deep Sleep (Power OFF) |
-| 4 flashes (`200 ms`) | Action complete (calibration / pairing succeeded) |
+| **400 ms off → 3 pulses → 400 ms off** | **Calibration / Action complete** *(ZRO / 6-side / Pairing)* |
+| **Solid bright → 1 s smooth fade to dark** | **Powering OFF** (Deep Sleep) |
 | 1 short blink / second | Pairing mode |
 | 2 / 3 / 4 long blinks every 5 s | Sensor / Connection / Hardware error |
 

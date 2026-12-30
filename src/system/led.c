@@ -442,12 +442,27 @@ static void led_thread(void)
 				k_msleep(100);
 			break;
 		case SYS_LED_PATTERN_ONESHOT_POWEROFF:
-			led_pattern_state++;
-			led_pin_set(SYS_LED_COLOR_CHARGING, 10000, !(led_pattern_state % 2) * 10000);
-			if (led_pattern_state == 7)
-				set_led(SYS_LED_PATTERN_OFF_FORCE, SYS_LED_PRIORITY_HIGHEST);
-			else
-				k_msleep(100);
+			{
+				if (led_pattern_state < 40) // 200ms solid bright
+				{
+					led_pin_set(SYS_LED_COLOR_CHARGING, 10000, 10000);
+					led_pattern_state++;
+					k_msleep(5);
+				}
+				else if (led_pattern_state < 240) // 1000ms smooth perceptual fade to 0
+				{
+					int rem = 240 - led_pattern_state; // 200 down to 1
+					int led_value = (rem * rem) / 4;   // 10000 down to 0
+					led_pin_set(SYS_LED_COLOR_CHARGING, 10000, led_value);
+					led_pattern_state++;
+					k_msleep(5);
+				}
+				else
+				{
+					led_pin_set(SYS_LED_COLOR_CHARGING, 10000, 0);
+					set_led(SYS_LED_PATTERN_OFF_FORCE, SYS_LED_PRIORITY_HIGHEST);
+				}
+			}
 			break;
 
 		case SYS_LED_PATTERN_ONESHOT_PROGRESS:
@@ -460,11 +475,40 @@ static void led_thread(void)
 			break;
 		case SYS_LED_PATTERN_ONESHOT_COMPLETE:
 			led_pattern_state++;
-			led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, !(led_pattern_state % 2) * 10000);
-			if (led_pattern_state == 10)
+			switch (led_pattern_state)
+			{
+			case 1:
+				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 0);
+				k_msleep(400);
+				break;
+			case 2:
+				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 10000);
+				k_msleep(400);
+				break;
+			case 3:
+				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 0);
+				k_msleep(250);
+				break;
+			case 4:
+				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 10000);
+				k_msleep(400);
+				break;
+			case 5:
+				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 0);
+				k_msleep(250);
+				break;
+			case 6:
+				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 10000);
+				k_msleep(400);
+				break;
+			case 7:
+				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 0);
+				k_msleep(400);
+				break;
+			default:
 				set_led(SYS_LED_PATTERN_OFF, SYS_LED_PRIORITY_HIGHEST);
-			else
-				k_msleep(200);
+				break;
+			}
 			break;
 		case SYS_LED_PATTERN_ONESHOT_AUTOSLEEP_ON:
 			led_pattern_state++;
