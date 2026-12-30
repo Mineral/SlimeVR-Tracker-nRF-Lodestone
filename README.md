@@ -100,7 +100,7 @@ The blue LED is wired directly to the onboard LiPo charger IC and is **not contr
 #### Notifications & Confirmations *(`300 ms` brackets, `400 ms` ON / `200 ms` gap)*
 | Pattern | Meaning |
 |---|---|
-| **Quick double-flicker** (`60 ms` on/off/on) | **Magnet detected on reed switch** *(confirms placement during swipe/hold)* |
+| **Single micro-flicker** (`50 ms` on) | **Magnet detected on reed switch** *(confirms placement during swipe/hold)* |
 | **1.0 s solid every 14 s** *(13 s off / 1 s on)* | **Active & streaming beacon** |
 | **2 pulses** (`300 off → 400 on / 200 off / 400 on → 300 off`) | **Calibration / Pairing succeeded** |
 | **3 pulses** (`300 off → 3× 400 on / 200 gap → 300 off`) | **Auto-sleep: ON (Wake on Motion Mode)** |
