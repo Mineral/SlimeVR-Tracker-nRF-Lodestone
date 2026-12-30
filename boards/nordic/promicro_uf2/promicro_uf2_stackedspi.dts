@@ -31,10 +31,14 @@
 		button0: button_0 {
 			gpios = <&gpio0 6 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
 		};
+		mag_sw: mag_sw {
+			gpios = <&gpio0 8 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+		};
 	};
 
 	aliases {
 		sw0 = &button0;
+		mag-sw = &mag_sw;
 	};
 
 	zephyr,user {

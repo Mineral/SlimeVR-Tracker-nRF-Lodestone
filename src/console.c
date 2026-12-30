@@ -246,6 +246,9 @@ static void print_info(void)
 	print_connection();
 	printk("\n");
 	print_battery();
+	printk("\nAuto-sleep (WoM): %s (no-rx timeout: %ds)\n",
+		CONFIG_0_SETTINGS_READ(CONFIG_0_USE_IMU_WAKE_UP) ? "ON" : "OFF (NoSleep)",
+		(int)(CONFIG_3_SETTINGS_READ(CONFIG_3_CONNECTION_TIMEOUT_DELAY) / 1000));
 }
 
 static void print_uptime(const uint64_t ticks, const char *name)
@@ -506,6 +509,7 @@ static void print_help(void)
 	printk("uptime                       Get device uptime\n");
 	printk("reboot                       Soft reset the device\n");
 	printk("shutdown                     Power off the device\n");
+	printk("autosleep [on|off]           Toggle or set Auto-Sleep (WoM) mode\n");
 	printk("battery                      Get battery information\n");
 	printk("\nscan                         Restart sensor scan\n");
 	printk("calibrate                    Calibrate sensor ZRO\n");
@@ -555,6 +559,7 @@ static void console_thread(void)
 	const char command_uptime[] = "uptime";
 	const char command_reboot[] = "reboot";
 	const char command_shutdown[] = "shutdown";
+	const char command_autosleep[] = "autosleep";
 	const char command_battery[] = "battery";
 	const char command_scan[] = "scan";
 	const char command_calibrate[] = "calibrate";
@@ -634,6 +639,30 @@ static void console_thread(void)
 		else if (strcmp(argv[0], command_shutdown) == 0)
 		{
 			sys_request_system_silent_off(true);
+		}
+		else if (strcmp(argv[0], command_autosleep) == 0)
+		{
+			bool new_val;
+			if (argc == 1)
+			{
+				new_val = !CONFIG_0_SETTINGS_READ(CONFIG_0_USE_IMU_WAKE_UP);
+			}
+			else if (strcmp(argv[1], "on") == 0 || strcmp(argv[1], "1") == 0)
+			{
+				new_val = true;
+			}
+			else if (strcmp(argv[1], "off") == 0 || strcmp(argv[1], "0") == 0)
+			{
+				new_val = false;
+			}
+			else
+			{
+				printk("Invalid argument\n");
+				continue;
+			}
+			config_0_settings_write(CONFIG_0_USE_IMU_WAKE_UP, new_val);
+			set_led(new_val ? SYS_LED_PATTERN_ONESHOT_AUTOSLEEP_ON : SYS_LED_PATTERN_ONESHOT_NOSLEEP, SYS_LED_PRIORITY_USER);
+			printk("Auto-sleep (WoM): %s\n", new_val ? "ON" : "OFF (NoSleep)");
 		}
 		else if (strcmp(argv[0], command_battery) == 0)
 		{

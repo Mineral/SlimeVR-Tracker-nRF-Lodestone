@@ -35,9 +35,15 @@ K_THREAD_DEFINE(temp_thread_id, 256, temp_thread, NULL, NULL, NULL, TEMP_THREAD_
 #if DT_NODE_HAS_PROP(DT_ALIAS(sw0), gpios) // Alternate button if available to use as "reset key"
 #define BUTTON_EXISTS true
 static void button_thread(void);
-K_THREAD_DEFINE(button_thread_id, 256, button_thread, NULL, NULL, NULL, BUTTON_THREAD_PRIORITY, 0, 0);
+K_THREAD_DEFINE(button_thread_id, 512, button_thread, NULL, NULL, NULL, BUTTON_THREAD_PRIORITY, 0, 0);
 #else
 #pragma message "Button GPIO does not exist"
+#endif
+
+#if DT_NODE_HAS_PROP(DT_ALIAS(mag_sw), gpios) // Optional magnetic reed switch (P0.08 -> GND)
+#define MAG_SW_EXISTS true
+static void mag_sw_thread(void);
+K_THREAD_DEFINE(mag_sw_thread_id, 1024, mag_sw_thread, NULL, NULL, NULL, BUTTON_THREAD_PRIORITY, 0, 0);
 #endif
 
 #define ZEPHYR_USER_NODE DT_PATH(zephyr_user)
@@ -139,6 +145,12 @@ void configure_sense_pins(void)
 	nrf_gpio_cfg_input(NRF_DT_GPIOS_TO_PSEL(DT_ALIAS(sw0), gpios), NRF_GPIO_PIN_PULLUP);
 	nrf_gpio_cfg_sense_set(NRF_DT_GPIOS_TO_PSEL(DT_ALIAS(sw0), gpios), NRF_GPIO_PIN_SENSE_LOW);
 	LOG_INF("Configured sw0 sense");
+#endif
+	// Configure mag_sw sense
+#if MAG_SW_EXISTS
+	nrf_gpio_cfg_input(NRF_DT_GPIOS_TO_PSEL(DT_ALIAS(mag_sw), gpios), NRF_GPIO_PIN_PULLUP);
+	nrf_gpio_cfg_sense_set(NRF_DT_GPIOS_TO_PSEL(DT_ALIAS(mag_sw), gpios), NRF_GPIO_PIN_SENSE_LOW);
+	LOG_INF("Configured mag_sw sense");
 #endif
 }
 
@@ -380,6 +392,99 @@ bool button_read()
 #endif
 }
 
+#if MAG_SW_EXISTS
+static const struct gpio_dt_spec mag_sw0 = GPIO_DT_SPEC_GET(DT_ALIAS(mag_sw), gpios);
+static bool mag_held_from_init = false;
+static struct gpio_callback mag_sw_cb_data;
+
+static void mag_sw_interrupt_handler(const struct device *dev, struct gpio_callback *cb, uint32_t pins)
+{
+	bool active = gpio_pin_get_dt(&mag_sw0);
+	if (!active && mag_held_from_init)
+		mag_held_from_init = false;
+	k_thread_resume(mag_sw_thread_id);
+}
+
+static int sys_mag_sw_init(void)
+{
+#ifdef NRF_RESET
+	bool reset_off_reset = NRF_RESET->RESETREAS & RESET_RESETREAS_OFF_Msk;
+#else
+	bool reset_off_reset = NRF_POWER->RESETREAS & POWER_RESETREAS_OFF_Msk;
+#endif
+	gpio_pin_configure_dt(&mag_sw0, GPIO_INPUT);
+	gpio_pin_interrupt_configure_dt(&mag_sw0, GPIO_INT_EDGE_BOTH);
+	gpio_init_callback(&mag_sw_cb_data, mag_sw_interrupt_handler, BIT(mag_sw0.pin));
+	gpio_add_callback(mag_sw0.port, &mag_sw_cb_data);
+	if (reset_off_reset)
+		mag_held_from_init = gpio_pin_get_dt(&mag_sw0);
+	return 0;
+}
+
+SYS_INIT(sys_mag_sw_init, APPLICATION, CONFIG_APPLICATION_INIT_PRIORITY);
+#endif
+
+bool mag_sw_read(void)
+{
+#if MAG_SW_EXISTS
+	return gpio_pin_get_dt(&mag_sw0);
+#else
+	return false;
+#endif
+}
+
+#if MAG_SW_EXISTS
+static void mag_sw_thread(void)
+{
+	while (1)
+	{
+		if (!mag_sw_read())
+		{
+			k_thread_suspend(mag_sw_thread_id);
+			continue;
+		}
+		if (mag_held_from_init || k_uptime_get() < 2500)
+		{
+			k_msleep(20);
+			continue;
+		}
+		int64_t press_start = k_uptime_get();
+		bool long_handled = false;
+		while (mag_sw_read())
+		{
+			int64_t held = k_uptime_get() - press_start;
+			if (held >= 40 && !get_status(SYS_STATUS_BUTTON_PRESSED))
+				set_status(SYS_STATUS_BUTTON_PRESSED, true);
+			if (!long_handled && held >= 3000)
+			{
+				long_handled = true;
+				bool new_autosleep = !CONFIG_0_SETTINGS_READ(CONFIG_0_USE_IMU_WAKE_UP);
+				config_0_settings_write(CONFIG_0_USE_IMU_WAKE_UP, new_autosleep);
+				LOG_INF("Magnet hold: Auto-sleep (WoM) %s", new_autosleep ? "ON" : "OFF (NoSleep)");
+				set_led(new_autosleep ? SYS_LED_PATTERN_ONESHOT_AUTOSLEEP_ON : SYS_LED_PATTERN_ONESHOT_NOSLEEP, SYS_LED_PRIORITY_USER);
+			}
+			k_msleep(20);
+		}
+		int64_t duration = k_uptime_get() - press_start;
+		set_status(SYS_STATUS_BUTTON_PRESSED, false);
+		if (long_handled)
+		{
+			k_msleep(200);
+			continue;
+		}
+		if (duration >= 40)
+		{
+			k_msleep(50); // ensure magnet has moved away before arming SENSE_LOW
+			if (!mag_sw_read())
+			{
+				if (!sys_user_shutdown())
+					k_thread_abort(mag_sw_thread_id);
+			}
+		}
+	}
+}
+#endif
+
 #if BUTTON_EXISTS // Alternate button if available to use as "reset key"
 static void button_thread(void)
 {
@@ -407,27 +512,51 @@ static void button_thread(void)
 		{
 			LOG_INF("Button was pressed %d times", num_presses);
 			last_press = 0;
-//			if (num_presses == 1)
-//				sys_request_system_reboot(false);
-			if (CONFIG_0_SETTINGS_READ(CONFIG_0_USER_EXTRA_ACTIONS)) // TODO: extra actions are default until server can send commands to trackers
-				sys_reset_mode(num_presses - 1);
+			if (CONFIG_0_SETTINGS_READ(CONFIG_0_USER_EXTRA_ACTIONS))
+			{
+				// In-flight button: only allow 2-press calibration (no multi-tap DFU/pairing)
+				if (num_presses == 2)
+				{
+					LOG_INF("IMU calibration requested");
+					sensor_request_calibration();
+				}
+			}
 			else
+			{
 				connection_update_button(MIN(num_presses, 2)); // only single or double press
+			}
 			num_presses = 0;
 			set_status(SYS_STATUS_BUTTON_PRESSED, false);
 		}
-		if (press_time && k_uptime_get() - press_time > 1000 && button_read()) // Button is being held
+		if (press_time && k_uptime_get() - press_time >= 2000 && button_read()) // Button is being held
 		{
-			if (sys_user_shutdown()) // held for 1 second, reset pairing
+			bool pairing_triggered = false;
+			while (button_read())
 			{
-				LOG_INF("Pairing requested");
-				pairing_request_pair();
-				press_time = 0;
-				set_status(SYS_STATUS_BUTTON_PRESSED, false); // TODO: is needed?
+				if (k_uptime_get() - press_time >= 5000)
+				{
+					LOG_INF("Pairing requested (5s hold)");
+					pairing_request_pair();
+					pairing_triggered = true;
+					while (button_read())
+						k_msleep(20);
+					press_time = 0;
+					num_presses = 0;
+					last_press = 0;
+					set_status(SYS_STATUS_BUTTON_PRESSED, false);
+					break;
+				}
+				k_msleep(20);
 			}
-			else // shutting down or rebooting
+			if (!pairing_triggered && press_time != 0)
 			{
-				k_thread_abort(button_thread_id);
+				press_time = 0;
+				num_presses = 0;
+				last_press = 0;
+				if (!sys_user_shutdown())
+					k_thread_abort(button_thread_id);
+				else
+					set_status(SYS_STATUS_BUTTON_PRESSED, false);
 			}
 		}
 		if (!press_time && !last_press)
@@ -506,11 +635,12 @@ int sys_user_shutdown(void)
 		return 1;
 	connection_set_shutdown(); // propogate shutdown
 	set_led(SYS_LED_PATTERN_ONESHOT_POWEROFF, SYS_LED_PRIORITY_USER);
-	while (button_read()) // If alternate button is available and still pressed, wait for the user to stop pressing the button
+	while (button_read() || mag_sw_read()) // Wait for button and magnet reed switch to release
 		k_msleep(1);
+	start_time = k_uptime_get(); // play full power-off blink pattern after release
 	LOG_INF("User shutdown requested");
 	reboot_counter_write(0); // shutdown flag
-	while (!button_read()) // waiting for pattern, if button is pressed again break and reboot immedately
+	while (!button_read() && !mag_sw_read()) // waiting for pattern, if button or magnet is triggered again break and reboot immedately
 	{
 		if (k_uptime_get() - start_time > 650) // length of pattern elapsed
 		{

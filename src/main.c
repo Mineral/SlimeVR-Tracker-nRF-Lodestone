@@ -41,9 +41,11 @@ int main(void)
 {
 #ifdef NRF_RESET
 	bool reset_pin_reset = NRF_RESET->RESETREAS & RESET_RESETREAS_RESETPIN_Msk;
+	bool reset_off_reset = NRF_RESET->RESETREAS & RESET_RESETREAS_OFF_Msk;
 	NRF_RESET->RESETREAS = NRF_RESET->RESETREAS; // Clear RESETREAS
 #else
 	bool reset_pin_reset = NRF_POWER->RESETREAS & POWER_RESETREAS_RESETPIN_Msk;
+	bool reset_off_reset = NRF_POWER->RESETREAS & POWER_RESETREAS_OFF_Msk;
 	NRF_POWER->RESETREAS = NRF_POWER->RESETREAS; // Clear RESETREAS
 #endif
 
@@ -55,11 +57,11 @@ int main(void)
 	set_led(SYS_LED_PATTERN_ONESHOT_WAKE, SYS_LED_PRIORITY_BOOT); // Boot LED
 
 	uint8_t reboot_counter = reboot_counter_read();
-	bool booting_from_shutdown = !reboot_counter && (reset_pin_reset || button_read()); // 0 means from user shutdown or failed ram validation
+	bool booting_from_shutdown = !reboot_counter && (reset_pin_reset || reset_off_reset || button_read() || mag_sw_read()); // 0 means from user shutdown or failed ram validation
 
 	/* if button is not held after booting from shutdown, power off again
 	 * if button press is normal, continue boot
-	 * if button is held for 1 second, reset pairing and continue boot
+	 * if button is held for 5 seconds, reset pairing and continue boot
 	 * if button is held but tracker was waking (not booting from shutdown) ignore the press // TODO: this should pass on to regular handler (e.g. intent to shutdown)
 	 */
 
@@ -72,9 +74,9 @@ int main(void)
 			int64_t start_time = k_uptime_get();
 			while (button_read())
 			{
-				if (k_uptime_get() - start_time > 1000)
+				if (k_uptime_get() - start_time > 5000)
 				{
-					LOG_INF("Pairing requested");
+					LOG_INF("Pairing requested (5s hold)");
 					pairing_request_pair();
 					break;
 				}

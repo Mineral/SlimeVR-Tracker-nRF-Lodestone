@@ -466,6 +466,27 @@ static void led_thread(void)
 			else
 				k_msleep(200);
 			break;
+		case SYS_LED_PATTERN_ONESHOT_AUTOSLEEP_ON:
+			led_pattern_state++;
+			if (led_pattern_state == 1)
+			{
+				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 10000);
+				k_msleep(1500);
+			}
+			else
+			{
+				led_pin_set(SYS_LED_COLOR_SUCCESS, 10000, 0);
+				set_led(SYS_LED_PATTERN_OFF, SYS_LED_PRIORITY_HIGHEST);
+			}
+			break;
+		case SYS_LED_PATTERN_ONESHOT_NOSLEEP:
+			led_pattern_state++;
+			led_pin_set(SYS_LED_COLOR_DEFAULT, 10000, (led_pattern_state % 2) * 10000);
+			if (led_pattern_state == 6)
+				set_led(SYS_LED_PATTERN_OFF, SYS_LED_PRIORITY_HIGHEST);
+			else
+				k_msleep(80);
+			break;
 
 		case SYS_LED_PATTERN_ON_PERSIST:
 			led_pin_set(SYS_LED_COLOR_SUCCESS, 2000, 10000);
