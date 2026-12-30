@@ -20,6 +20,8 @@ CONFIG_CLOCK_SOURCE_LFCLK_XTAL=y
 
 # Custom MagSwitch + Auto-Sleep defaults
 CONFIG_USER_EXTRA_ACTIONS=y
+# Disable external mag by default (avoids ICM-45686 INT1 latch-up and neodymium magnet interference)
+CONFIG_SENSOR_USE_MAG=n
 CONFIG_USE_IMU_WAKE_UP=y
 CONFIG_USE_IMU_TIMEOUT=y
 CONFIG_USE_ACTIVE_TIMEOUT=y
