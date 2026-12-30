@@ -27,11 +27,11 @@ Lodestone adds a magnetic reed switch for power and sleep-mode control, and over
 
 ### Recommended Parts (Reed Switch Mod)
 
-- **Reed switch:** `MKA-14103` or `GPS-14A` (`2 x 14 mm`, Normally Open / Form A, `10-15 AT` sensitivity)
-- **Modular plug (optional):** 2-pin `JST-SH 1.0 mm` (`SHR-02V-S-B`, `SSH-003T-P0.2-H`, and `SM02B-SRSS-TB` header with `30 AWG` thin-wall wire up to `0.80 mm` OD) or `1.25 mm` PicoBlade pigtails
-- **Magnet wand:** `6 x 3 mm` or `8 x 3 mm` neodymium disc (N35-N52)
+- **Reed switch (recommended):** `GPS-14A` (molded black plastic, vibration-resistant, Normally Open / Form A, `2 x 14 mm` nominal). Avoid `GPS-14B`, which is Normally Closed. Glass `MKA-14103` (`2 x 14 mm`, NO) switches also work if cushioned in heatshrink or silicone tubing.
+- **Wire:** Thin flexible wire (such as `28-30 AWG` silicone wire) direct-wired to `P0.29` and `GND`.
+- **Magnet wand:** `6 x 3 mm` or `8 x 3 mm` neodymium disc (N35-N52).
 
-> **Mounting tip:** Hold the reed lead with needle-nose pliers between the glass seal and the bend so you do not crack the glass. Mount the switch parallel to your swipe direction in a hot-glue bed within about 1.5-2.0 mm of the outer wall.
+> **Mounting tip:** Mount the `GPS-14A` in a printed friction-fit slot (or a small hot-glue bed) parallel to your swipe direction, within about 1.5-2.0 mm of the outer wall. Support each lead near the body with pliers when bending so you do not stress the seal.
 
 ### Tracker Housings (STLs)
 
