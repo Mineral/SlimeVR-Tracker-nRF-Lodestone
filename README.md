@@ -2,36 +2,36 @@
 
 Custom SlimeNRF tracker firmware for **Stacked SmolSlime** builds (`promicro_uf2/nrf52840/stackedspi`), based on [SlimeVR/SlimeVR-Tracker-nRF](https://github.com/SlimeVR/SlimeVR-Tracker-nRF).
 
-Lodestone adds a magnetic reed switch for power and sleep-mode control, and overhauls the button and LED interactions for a more coherent user experience.
+Lodestone adds a magnetic reed switch for power and sleep-mode control, and updates the button controls and status lights so they are easier to read and use.
 
-> **Works with or without a reed switch installed.** `P0.29` uses an internal pull-up, so you can flash Lodestone now and add reed switches later without reflashing.
+> **Works with or without a reed switch installed.** You can flash Lodestone now and add reed switches later without reflashing.
 
 ---
 
 ## Key Features
 
-- **Magnetic power toggle (`P0.29` to `GND`):** Swipe a small magnet past a tracker to turn it on or off. The battery stays connected so trackers still charge over USB-C while off. If a reed switch breaks open, the tactile button still works normally.
-- **On-the-fly sleep mode toggle (saved in flash):** Both **Wake on Motion Mode** (Auto-sleep ON) and **NoSleep Mode** (Auto-sleep OFF) are built into one `.uf2`. Hold a magnet for 3 seconds (or use the `autosleep` serial command) to switch modes.
-- **Safe defaults:** Defaults to **Wake on Motion Mode** with a 5-minute no-receiver shutdown in both modes. The external magnetometer is disabled by default (`CONFIG_SENSOR_USE_MAG=n`) to avoid ICM-45686 `INT1` lockups and interference from magnets.
-- **Overhauled button controls (`SW0` on `P0.06`):** Single presses while awake are ignored to prevent accidental triggers, and multi-tap DFU is disabled. Enter DFU intentionally with `dfu` over USB serial or by double-shorting `RST` and `GND`.
-- **Overhauled LED language:** Smooth fades for power and battery, steady pulses for confirmations, rapid double-flashes when the tracker needs your attention, and fast repeated flash codes for errors.
+- **Magnetic power switch:** Swipe a small magnet past a tracker to turn it on or off. The battery stays connected, so trackers still charge over USB-C while off. If a reed switch breaks, the button still works normally.
+- **Switch sleep modes without reflashing:** Both **Wake on Motion Mode** (Auto-sleep ON) and **NoSleep Mode** (Auto-sleep OFF) are built into one `.uf2` file. Hold a magnet for 3 seconds (or use the `autosleep` serial command) to switch modes. Your choice stays saved even after turning the tracker off.
+- **Safe defaults:** Starts in **Wake on Motion Mode**, and automatically turns off after 5 minutes if no receiver is found. The external magnetometer is turned off by default to prevent sensor lockups and magnet interference.
+- **Safer button controls:** Single button presses while awake are ignored to prevent accidental triggers, and multi-tap bootloader mode is disabled. Enter bootloader mode intentionally with `dfu` over USB serial, or by briefly touching `RST` and `GND` twice.
+- **Clearer status lights:** Consistent light patterns make it easy to see what the tracker is doing: smooth fades for power and battery, steady pulses for confirmations, rapid double-flashes when the tracker needs your attention, and fast repeated flashes for errors.
 
 ---
 
 ## Target Hardware and Wiring
 
-- **Board target:** `promicro_uf2/nrf52840/stackedspi` (ProMicro / SuperMini nRF52840 + SPI IMU such as ICM-45686 with `INT1` on `P0.02` and external 32.768 kHz clock control on `P1.11`)
-- **USB / serial boot banner:** `SlimeVR SlimeNRF Lodestone Tracker`
-- **Tactile button (`SW0`):** `P0.06` (`006`) to `GND`
-- **Magnetic reed switch (optional):** `P0.29` (`029`) to `GND` (polarity does not matter)
+- **Supported board:** `promicro_uf2/nrf52840/stackedspi` (ProMicro / SuperMini nRF52840 + SPI IMU such as ICM-45686)
+- **Device name (USB / serial):** `SlimeVR SlimeNRF Lodestone Tracker`
+- **Button:** Connect between `P0.06` (`006`) and `GND`
+- **Magnetic reed switch (optional):** Connect between `P0.29` (`029`) and `GND` (either way round; polarity does not matter). Leaving `P0.29` disconnected is safe.
 
 ### Recommended Parts (Reed Switch Mod)
 
-- **Reed switch (recommended):** `GPS-14A` (molded black plastic, vibration-resistant, Normally Open / Form A, `2 x 14 mm` nominal). Avoid `GPS-14B`, which is Normally Closed. Glass `MKA-14103` (`2 x 14 mm`, NO) switches also work if cushioned in heatshrink or silicone tubing.
-- **Wire:** Thin flexible wire (such as `28-30 AWG` silicone wire) direct-wired to `P0.29` and `GND`.
-- **Magnet wand:** `6 x 3 mm` or `8 x 3 mm` neodymium disc (N35-N52).
+- **Reed switch (recommended):** `GPS-14A` (molded black plastic, vibration-resistant, Normally Open / Form A, `2 x 14 mm` nominal). Do not buy `GPS-14B`, which is Normally Closed. Glass `MKA-14103` (`2 x 14 mm`, Normally Open) switches also work if wrapped in heatshrink or silicone tubing.
+- **Wire:** Thin flexible wire (such as `28-30 AWG` silicone wire) soldered directly to `P0.29` and `GND`.
+- **Magnet:** `6 x 3 mm` or `8 x 3 mm` neodymium disc magnet (N35 to N52).
 
-> **Mounting tip:** Mount the `GPS-14A` in a printed friction-fit slot (or a small hot-glue bed) parallel to your swipe direction, within about 1.5-2.0 mm of the outer wall. Support each lead near the body with pliers when bending so you do not stress the seal.
+> **Mounting tip:** Place the `GPS-14A` in a printed friction-fit slot (or a small bed of hot glue) parallel to the direction you swipe the magnet, within about 1.5 to 2.0 mm of the outer case wall. Hold each wire leg near the switch body with pliers when bending it so you do not damage the seal.
 
 ### Tracker Housings (STLs)
 
@@ -45,46 +45,46 @@ Custom 3D-printable enclosure STLs for these Lodestone trackers are planned and 
 
 | Tracker State | Action | Result |
 |---|---|---|
-| **OFF** | Swipe magnet | Turns **ON** and plays the power-on fade |
-| **ON** | Quick swipe (under 3 s) | Red LED fades in on contact, then fades out into **OFF** when you remove the magnet |
-| **ON** | Hold 3 seconds | Red LED fades in and stays on while held. At 3 s it toggles sleep mode: **3 steady pulses** for Wake on Motion Mode (ON), or **4 steady pulses** for NoSleep Mode (OFF). Stays ON when you remove the magnet |
+| **OFF** | Swipe a magnet past the switch | Turns **ON** and plays the power-on fade |
+| **ON** | Quick swipe (under 3 seconds) | Red light fades in while the magnet is near, then fades out into **OFF** when you move the magnet away |
+| **ON** | Hold the magnet near for 3 seconds | Red light fades in and stays on while held. At 3 seconds it switches sleep mode: **3 steady pulses** for Wake on Motion Mode (ON), or **4 steady pulses** for NoSleep Mode (OFF). Stays **ON** when you move the magnet away |
 
-*Debounce is 50 ms. A 2.5 s boot lockout stops a slow wake swipe from turning the tracker straight back off.*
+*Note: After the tracker turns on, wait about 2.5 seconds before swiping again to turn it off. This prevents a slow wake swipe from turning the tracker straight back off.*
 
-### Tactile Button (`SW0` on `P0.06`)
+### Button (`P0.06`)
 
 | Tracker State | Action | Result |
 |---|---|---|
-| **OFF** | 1 press | Turns **ON** |
-| **OFF** | Hold 5 seconds | Enters **Pairing Mode** |
-| **ON** | 1 press | Ignored |
-| **ON** | 2 quick presses | Starts **Gyro ZRO calibration** (place tracker still on a flat surface) |
-| **ON** | Hold 1 second | Turns **OFF** (keep holding until the LED fades out, then release) |
-| **ON** | 4+ quick presses | Ignored (no accidental DFU) |
+| **OFF** | Press once | Turns **ON** |
+| **OFF** | Hold for 5 seconds | Starts **Pairing Mode** |
+| **ON** | Press once | Ignored (prevents accidental presses) |
+| **ON** | Press twice quickly | Starts **Gyro calibration** (set the tracker still on a flat surface) |
+| **ON** | Hold for 1 second | Turns **OFF** (keep holding until the red light fades out, then let go) |
+| **ON** | Press 4+ times quickly | Ignored (prevents accidental bootloader mode) |
 
 ### USB Serial Commands (`115200` baud, DTR enabled)
 
-- `info`: Shows firmware version, IMU info, calibration matrices, battery runtime, and current sleep mode (`Auto-sleep: ON (Wake on Motion Mode)` or `Auto-sleep: OFF (NoSleep Mode)`).
-- `autosleep`: Toggles Wake on Motion Mode and NoSleep Mode, then plays **3 steady pulses** (ON) or **4 steady pulses** (OFF).
-- `autosleep on`: Enables Wake on Motion Mode (also turns on `use_imu_timeout` and `use_active_timeout`).
-- `autosleep off`: Enables NoSleep Mode.
-- `dfu`: Reboots into UF2 bootloader mode.
-- `calibrate` / `6-side`: Starts ZRO or 6-sided accelerometer calibration.
+- `info`: Shows firmware version, sensor info, calibration status, battery life, and current sleep mode (`Auto-sleep: ON (Wake on Motion Mode)` or `Auto-sleep: OFF (NoSleep Mode)`).
+- `autosleep`: Switches between Wake on Motion Mode and NoSleep Mode, then plays **3 steady pulses** (ON) or **4 steady pulses** (OFF).
+- `autosleep on`: Turns on Wake on Motion Mode.
+- `autosleep off`: Turns on NoSleep Mode.
+- `dfu`: Restarts into bootloader mode for flashing firmware.
+- `calibrate` / `6-side`: Starts gyro or 6-sided calibration.
 
 ---
 
-## Status LED Reference
+## Status Lights
 
-### Blue LED (Charging)
+### Blue Light (Charging)
 
-The blue LED is wired directly to the charger chip on the board. Firmware cannot control it.
+The blue light is wired directly to the charging circuit on the board. The firmware cannot control it.
 
-| State | Meaning |
+| Light | Meaning |
 |---|---|
 | Solid blue | Battery is charging |
 | Off | Fully charged or unplugged |
 
-### Red LED
+### Red Light
 
 #### Power and Battery
 
@@ -92,17 +92,17 @@ The blue LED is wired directly to the charger chip on the board. Firmware cannot
 |---|---|
 | Slow fade in, stays on briefly, quick fade out | Tracker turned on or woke up |
 | Turns on bright, slow fade out to off | Tracker is turning off |
-| 2 slow breaths, then off | Plugged into USB while on (turns off afterward so only the blue charging LED shows) |
+| 2 slow breaths, then off | Plugged into USB while on (turns off afterward so only the blue charging light shows) |
 | Continuous slow breathing | Low battery (below 30% while unplugged) |
 
-*A tracker that is already off charges silently with only the blue LED.*
+*A tracker that is already off charges quietly with only the blue light.*
 
 #### Confirmations and Status
 
 | Pattern | Meaning |
 |---|---|
 | 1 solid flash every 14 seconds | On and working normally |
-| Fade in, then stays on while magnet is held | Magnet detected on reed switch |
+| Fades in, then stays on while magnet is held | Magnet detected on reed switch |
 | **2 steady pulses** | Calibration or pairing succeeded |
 | **3 steady pulses** | Auto-sleep turned **ON** (Wake on Motion Mode) |
 | **4 steady pulses** | Auto-sleep turned **OFF** (NoSleep Mode) |
@@ -111,20 +111,20 @@ The blue LED is wired directly to the charger chip on the board. Firmware cannot
 
 | Pattern | Meaning |
 |---|---|
-| Repeating rapid double-flash | Waiting for tracker to sit still (ZRO or 6-side calibration) |
-| Solid on | Sampling calibration data (do not move) |
-| Short pause, then 1 steady pulse | 6-side face saved (flip to next side) |
+| Repeating rapid double-flash | Set the tracker still on a flat surface for calibration |
+| Solid on | Measuring calibration data (do not move the tracker) |
+| Short pause, then 1 steady pulse | 6-side face saved (flip to the next side) |
 | Continuous rapid flashing | Pairing mode |
 
 #### Errors
 
 | Pattern | Meaning |
 |---|---|
-| 2 rapid flashes (once) | Calibration failed or moved (retry) |
+| 2 rapid flashes (once) | Calibration failed or tracker moved (try again) |
 | 3 rapid flashes (repeating) | Receiver not found |
-| 4 rapid flashes (repeating) | Charger temperature warning |
-| 5 rapid flashes (repeating) | Sensor / IMU error |
-| 6 rapid flashes (repeating) | System / hardware error |
+| 4 rapid flashes (repeating) | Battery temperature warning |
+| 5 rapid flashes (repeating) | Sensor error |
+| 6 rapid flashes (repeating) | System or hardware error |
 
 ---
 
@@ -132,10 +132,10 @@ The blue LED is wired directly to the charger chip on the board. Firmware cannot
 
 1. Open the **[Actions](../../actions)** tab, select the latest green run, and download **`SlimeNRF_Lodestone_StackedSPI`**.
 2. Unzip the download to get `SlimeNRF_Lodestone_StackedSPI.uf2`.
-3. Plug the tracker in over USB-C and enter DFU mode:
-   - Send `dfu` in SmolSlimeConfigurator or a serial terminal, or double-short `RST` and `GND` on the ProMicro.
+3. Plug the tracker in over USB-C and enter bootloader mode:
+   - Send `dfu` in SmolSlimeConfigurator or a serial terminal, or briefly touch `RST` and `GND` twice on the board.
    - Wait for the `SLIMENRFTRK` / `NICENANO` USB drive to appear (requires bootloader `0.9.2-SlimeVR.7_nosd` or newer).
-4. Copy `SlimeNRF_Lodestone_StackedSPI.uf2` onto the drive. The tracker will flash and reboot automatically.
+4. Copy `SlimeNRF_Lodestone_StackedSPI.uf2` onto the drive. The tracker will flash and restart automatically.
    - *Upgrading from upstream `SlimeVR-Tracker-nRF 0.1.4` keeps your existing pairing and 6-side calibration.*
 
 ---
