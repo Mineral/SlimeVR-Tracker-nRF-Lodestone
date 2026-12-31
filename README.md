@@ -24,7 +24,7 @@ Lodestone uses `vX.Y.Z` versioning alongside the upstream SlimeVR base version (
 - **Y:** Tweaks and changes to existing features
 - **Z:** Bug fixes
 
-Current version: **`v0.1.0`**
+Current version: **`v0.1.1`**
 
 ---
 
@@ -140,8 +140,8 @@ The blue light is wired directly to the charging circuit on the board. The firmw
 
 ## Downloading and Flashing
 
-1. Open the **[Actions](../../actions)** tab, select the latest green run, and download **`SlimeNRF_Lodestone_StackedSPI_<version>`** (for example, `SlimeNRF_Lodestone_StackedSPI_v0.1.0`).
-2. Unzip the download to get `SlimeNRF_Lodestone_StackedSPI_<version>.uf2` (for example, `SlimeNRF_Lodestone_StackedSPI_v0.1.0.uf2`).
+1. Open the **[Actions](../../actions)** tab, select the latest green run, and download **`SlimeNRF_Lodestone_StackedSPI_<version>`** (for example, `SlimeNRF_Lodestone_StackedSPI_v0.1.1`).
+2. Unzip the download to get `SlimeNRF_Lodestone_StackedSPI_<version>.uf2` (for example, `SlimeNRF_Lodestone_StackedSPI_v0.1.1.uf2`).
 3. Plug the tracker in over USB-C and enter bootloader mode:
    - Send `dfu` in SmolSlimeConfigurator or a serial terminal, or briefly touch `RST` and `GND` twice on the board.
    - Wait for the `SLIMENRFTRK` / `NICENANO` USB drive to appear (requires bootloader `0.9.2-SlimeVR.7_nosd` or newer).

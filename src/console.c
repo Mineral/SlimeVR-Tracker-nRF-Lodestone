@@ -116,12 +116,16 @@ void console_thread_abort(void)
 #endif
 }
 
-static void print_board(void)
+static void print_firmware(void)
 {
 #if USB_EXISTS
 	printk(CONFIG_USB_DEVICE_MANUFACTURER " " CONFIG_USB_DEVICE_PRODUCT " " LODESTONE_VERSION "\n");
 #endif
 	printk(FW_STRING);
+}
+
+static void print_hardware(void)
+{
 	printk("Commit: " TOSTRING(APP_BUILD_VERSION) " | Build: %d-%02d-%02d %02d:%02d:%02d\n", BUILD_YEAR, BUILD_MONTH, BUILD_DAY, BUILD_HOUR, BUILD_MIN, BUILD_SEC);
 
 #if ADAFRUIT_BOOTLOADER
@@ -249,21 +253,22 @@ static void print_battery(void)
 
 static void print_info(void)
 {
-	printk("\n============= TRACKER INFO =============\n");
-	printk("-- Firmware & Hardware --\n");
-	print_board();
-	printk("-- Sensors & Calibration --\n");
-	print_sensor();
-	printk("-- Connection --\n");
-	print_connection();
-	printk("-- Power & Mode --\n");
-	print_battery();
+	printk("\n>> FIRMWARE DETAILS\n");
+	print_firmware();
+	printk(">> POWER MANAGEMENT\n");
 	bool autosleep_on = CONFIG_0_SETTINGS_READ(CONFIG_0_USE_IMU_WAKE_UP)
 		&& CONFIG_1_SETTINGS_READ(CONFIG_1_USE_IMU_TIMEOUT);
 	printk("Auto-sleep: %s | No-rx timeout: %ds\n",
 		autosleep_on ? "ON (Wake on Motion Mode)" : "OFF (NoSleep Mode)",
 		(int)(CONFIG_3_SETTINGS_READ(CONFIG_3_CONNECTION_TIMEOUT_DELAY) / 1000));
-	printk("========================================\n");
+	print_battery();
+	printk(">> RADIO & PAIRING\n");
+	print_connection();
+	printk(">> SENSORS & CALIBRATION\n");
+	print_sensor();
+	printk(">> HARDWARE DETAILS\n");
+	print_hardware();
+	printk(" \n \n");
 }
 
 static void print_uptime(const uint64_t ticks, const char *name)
@@ -518,41 +523,48 @@ static inline void strtolower(char *str)
 
 static void print_help(void)
 {
-	printk("\nhelp                         Display this help text\n");
-
-	printk("\ninfo                         Get device information\n");
-	printk("uptime                       Get device uptime\n");
-	printk("reboot                       Soft reset the device\n");
-	printk("shutdown                     Power off the device\n");
-	printk("autosleep [on|off]           Toggle or set Auto-Sleep (Wake on Motion / NoSleep)\n");
-	printk("battery                      Get battery information\n");
-	printk("\nscan                         Restart sensor scan\n");
-	printk("calibrate                    Calibrate sensor ZRO\n");
-	printk("6-side                       Calibrate 6-side accelerometer\n");
-#if SENSOR_MAG_EXISTS
-	printk("mag                          Clear magnetometer calibration\n");
-#endif
-	printk("\nset <address> <id>         Manually set receiver\n");
-	printk("\nping <address>             Ping specified address\n");
-	printk("pair                         Enter pairing mode\n");
-	printk("clear                        Clear pairing data\n");
-	printk("wake                         Wake up ESB from suspended state\n");
+	printk("\n>> GENERAL COMMANDS\n");
+	printk("info - Show tracker info and current mode\n");
+	printk("autosleep [on|off] - Switch Wake on Motion or NoSleep mode\n");
+	printk("pair - Enter pairing mode\n");
 #if DFU_EXISTS
-	printk("\ndfu                          Enter DFU bootloader\n");
+	printk("dfu - Enter bootloader mode for flashing\n");
 #endif
-	printk("\nmeow                         Meow!\n");
-	printk("\nled <r> <g> <b> <bright> <timeout>  LED Override\n");
+	printk("reboot - Restart the tracker\n");
+	printk("shutdown - Turn off the tracker\n");
+	printk("battery - Show detailed battery stats\n");
+	printk("meow - Meow!\n");
+	printk("help - Show this command list\n");
 
+	printk(">> CALIBRATION & RESET\n");
+	printk("calibrate - Calibrate gyro (keep tracker still)\n");
+	printk("6-side - Run 6-sided accelerometer calibration\n");
 #if SENSOR_MAG_EXISTS
-	printk("\nreset_data (zro|acc|mag|bat|all)\n");
+	if (CONFIG_1_SETTINGS_READ(CONFIG_1_SENSOR_USE_MAG))
+		printk("mag - Clear magnetometer calibration\n");
+#endif
+	printk("clear - Clear saved receiver pairing\n");
+	printk("reset_config (all|<name>|<id>) - Reset settings to defaults (keeps pairing)\n");
+#if SENSOR_MAG_EXISTS
+	if (CONFIG_1_SETTINGS_READ(CONFIG_1_SENSOR_USE_MAG))
+		printk("reset_data (zro|acc|mag|bat|all) - Clear saved calibration or battery data\n");
+	else
+		printk("reset_data (zro|acc|bat|all) - Clear saved calibration or battery data\n");
 #else
-	printk("\nreset_data (zro|acc|bat|all)\n");
+	printk("reset_data (zro|acc|bat|all) - Clear saved calibration or battery data\n");
 #endif
 
-	printk("\nlist_config                  Display available settings\n");
-	printk("write_config (base64|<config name>|<config id>) <value>\n");
-	printk("read_config (all|base64|<config name>|<config id>)\n");
-	printk("reset_config (all|<config name>|<config id>)\n");
+	printk(">> DIAGNOSTICS & CONFIGURATION\n");
+	printk("uptime - Show time since boot\n");
+	printk("scan - Re-scan for sensors\n");
+	printk("wake - Wake radio from sleep\n");
+	printk("set <address> <id> - Manually set receiver address and ID\n");
+	printk("ping <address> <ch> - Ping a receiver on a channel\n");
+	printk("list_config - List all config settings\n");
+	printk("read_config (all|base64|<name>|<id>) - Read config settings\n");
+	printk("write_config (base64|<name>|<id>) <val> - Change a config setting\n");
+	printk("led <r> <g> <b> <bright> <timeout> - Override status light\n");
+	printk(" \n \n");
 }
 
 static void console_thread(void)
