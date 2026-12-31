@@ -119,70 +119,78 @@ void console_thread_abort(void)
 static void print_board(void)
 {
 #if USB_EXISTS
-	printk(CONFIG_USB_DEVICE_MANUFACTURER " " CONFIG_USB_DEVICE_PRODUCT "\n");
+	printk(CONFIG_USB_DEVICE_MANUFACTURER " " CONFIG_USB_DEVICE_PRODUCT " " LODESTONE_VERSION "\n");
 #endif
 	printk(FW_STRING);
-    printk("Commit: " TOSTRING(APP_BUILD_VERSION) "\n");
-    printk("Build: %d-%02d-%02d %02d:%02d:%02d\n", BUILD_YEAR, BUILD_MONTH, BUILD_DAY, BUILD_HOUR, BUILD_MIN, BUILD_SEC);
-
-	printk("\nBoard: " CONFIG_BOARD "\n");
-	printk("SOC: " CONFIG_SOC "\n");
-	printk("Target: " CONFIG_BOARD_TARGET "\n");
+	printk("Commit: " TOSTRING(APP_BUILD_VERSION) " | Build: %d-%02d-%02d %02d:%02d:%02d\n", BUILD_YEAR, BUILD_MONTH, BUILD_DAY, BUILD_HOUR, BUILD_MIN, BUILD_SEC);
 
 #if ADAFRUIT_BOOTLOADER
 	// TODO: if anything else uses TIMER2, this needs to be stored at boot
 	uint32_t bootloader_version = NRF_TIMER2->CC[0];
-	printk("\nBootloader: UF2 Bootloader %d.%d.%d\n", (bootloader_version >> 16) & 255, (bootloader_version >> 8) & 255, bootloader_version & 255);
+	printk("Board: " CONFIG_BOARD " (" CONFIG_SOC ") | Bootloader: UF2 %d.%d.%d\n", (bootloader_version >> 16) & 255, (bootloader_version >> 8) & 255, bootloader_version & 255);
 #elif NRF5_BOOTLOADER
-	printk("\nBootloader: NRF5 Bootloader\n");
+	printk("Board: " CONFIG_BOARD " (" CONFIG_SOC ") | Bootloader: NRF5\n");
 #else
-	printk("\nBootloader: None\n");
+	printk("Board: " CONFIG_BOARD " (" CONFIG_SOC ") | Bootloader: None\n");
 #endif
+	printk("Target: " CONFIG_BOARD_TARGET "\n");
 }
 
 static void print_sensor(void)
 {
-	printk("IMU: %s\n", (retained->imu_addr & 0x7F) != 0x7F ? sensor_get_sensor_imu_name() : "Not searching");
+	printk("IMU: %s", (retained->imu_addr & 0x7F) != 0x7F ? sensor_get_sensor_imu_name() : "Not searching");
 	if (retained->imu_reg != 0xFF)
-		printk("Interface: %s\n", (retained->imu_reg & 0x80) ? "SPI" : "I2C");
-	printk("Address: 0x%02X%02X\n", retained->imu_addr, retained->imu_reg);
+		printk(" (%s, 0x%02X%02X)", (retained->imu_reg & 0x80) ? "SPI" : "I2C", retained->imu_addr, retained->imu_reg);
+	else
+		printk(" (0x%02X%02X)", retained->imu_addr, retained->imu_reg);
+	printk(" | Fusion: %s\n", sensor_get_sensor_fusion_name());
 
 #if SENSOR_MAG_EXISTS
-	printk("\nMagnetometer: %s\n", (retained->mag_addr & 0x7F) != 0x7F ? sensor_get_sensor_mag_name() : "Not searching");
-	if (retained->mag_reg != 0xFF)
-		printk("Interface: %s%s\n", (retained->mag_reg & 0x80) ? "SPI" : "I2C", (retained->mag_addr & 0x80) ? ", external" : "");
-	printk("Address: 0x%02X%02X\n", retained->mag_addr, retained->mag_reg);
+	if (CONFIG_1_SETTINGS_READ(CONFIG_1_SENSOR_USE_MAG))
+	{
+		printk("Magnetometer: %s", (retained->mag_addr & 0x7F) != 0x7F ? sensor_get_sensor_mag_name() : "Not searching");
+		if (retained->mag_reg != 0xFF)
+			printk(" (%s%s, 0x%02X%02X)\n", (retained->mag_reg & 0x80) ? "SPI" : "I2C", (retained->mag_addr & 0x80) ? ", external" : "", retained->mag_addr, retained->mag_reg);
+		else
+			printk(" (0x%02X%02X)\n", retained->mag_addr, retained->mag_reg);
+	}
+	else
+	{
+		printk("Magnetometer: Disabled\n");
+	}
 #endif
 
 	if (CONFIG_1_SETTINGS_READ(CONFIG_1_SENSOR_USE_6_SIDE_CALIBRATION))
 	{
-		printk("\nAccelerometer matrix:\n");
+		printk("Accelerometer matrix:\n");
 		for (int i = 0; i < 3; i++)
-			printk("%.5f %.5f %.5f %.5f\n", (double)retained->accBAinv[0][i], (double)retained->accBAinv[1][i], (double)retained->accBAinv[2][i], (double)retained->accBAinv[3][i]);
+			printk(" %8.5f %8.5f %8.5f %8.5f\n", (double)retained->accBAinv[0][i], (double)retained->accBAinv[1][i], (double)retained->accBAinv[2][i], (double)retained->accBAinv[3][i]);
 	}
 	else
 	{
-		printk("\nAccelerometer bias: %.5f %.5f %.5f\n", (double)retained->accelBias[0], (double)retained->accelBias[1], (double)retained->accelBias[2]);
+		printk("Accelerometer bias: %8.5f %8.5f %8.5f\n", (double)retained->accelBias[0], (double)retained->accelBias[1], (double)retained->accelBias[2]);
 	}
-	printk("Gyroscope bias: %.5f %.5f %.5f\n", (double)retained->gyroBias[0], (double)retained->gyroBias[1], (double)retained->gyroBias[2]);
+	printk("Gyroscope bias: %8.5f %8.5f %8.5f\n", (double)retained->gyroBias[0], (double)retained->gyroBias[1], (double)retained->gyroBias[2]);
 #if SENSOR_MAG_EXISTS
-//	printk("Magnetometer bridge offset: %.5f %.5f %.5f\n", (double)retained->magBias[0], (double)retained->magBias[1], (double)retained->magBias[2]);
-	printk("Magnetometer matrix:\n");
-	for (int i = 0; i < 3; i++)
-		printk("%.5f %.5f %.5f %.5f\n", (double)retained->magBAinv[0][i], (double)retained->magBAinv[1][i], (double)retained->magBAinv[2][i], (double)retained->magBAinv[3][i]);
+	if (CONFIG_1_SETTINGS_READ(CONFIG_1_SENSOR_USE_MAG))
+	{
+		printk("Magnetometer matrix:\n");
+		for (int i = 0; i < 3; i++)
+			printk(" %8.5f %8.5f %8.5f %8.5f\n", (double)retained->magBAinv[0][i], (double)retained->magBAinv[1][i], (double)retained->magBAinv[2][i], (double)retained->magBAinv[3][i]);
+	}
 #endif
-
-	printk("\nFusion: %s\n", sensor_get_sensor_fusion_name());
 }
 
 static void print_connection(void)
 {
 	bool paired = retained->paired_addr[0];
-	printk(paired ? "Tracker ID: %u\n" : "Tracker ID: None\n", retained->paired_addr[1]);
-	printk("Device address: %012llX\n", *(uint64_t *)NRF_FICR->DEVICEADDR & 0xFFFFFFFFFFFF);
+	if (paired)
+		printk("Tracker ID: %u | Channel: %d MHz\n", retained->paired_addr[1], esb_get_frequency());
+	else
+		printk("Tracker ID: None | Channel: %d MHz\n", esb_get_frequency());
+	printk("Device address:   %012llX\n", *(uint64_t *)NRF_FICR->DEVICEADDR & 0xFFFFFFFFFFFF);
 	printk(paired ? "Receiver address: %012llX\n" : "Receiver address: None\n", (*(uint64_t *)&retained->paired_addr[0] >> 16) & 0xFFFFFFFFFFFF);
-	printk("Channel frequency: %d\n", esb_get_frequency());
-	printk("Device status: %d, ESB state: %d\n", get_status(SYS_STATUS_ALL), esb_get_tracker_state());
+	printk("Status: %d | ESB state: %d\n", get_status(SYS_STATUS_ALL), esb_get_tracker_state());
 }
 
 static void print_battery(void)
@@ -211,45 +219,48 @@ static void print_battery(void)
 	{
 		printk("Battery: None\n");
 	}
+	printk("Runtime: Remaining ");
 	if (remaining > 0)
 	{
 		remaining = k_ticks_to_us_floor64(remaining);
 		uint32_t hours = remaining / 3600000000;
 		remaining %= 3600000000;
 		uint8_t minutes = remaining / 60000000;
-		printk("Remaining runtime: %uh %umin\n", hours, minutes);
+		printk("%uh %umin", hours, minutes);
 	}
 	else
 	{
-		printk("Remaining runtime: Not available\n");
+		printk("Not available");
 	}
+	printk(" | Full ");
 	if (runtime > 0)
 	{
 		runtime = k_ticks_to_us_floor64(runtime);
 		uint32_t hours = runtime / 3600000000;
 		runtime %= 3600000000;
 		uint8_t minutes = runtime / 60000000;
-		printk("Fully charged runtime: %uh %umin\n", hours, minutes);
+		printk("%uh %umin\n", hours, minutes);
 	}
 	else
 	{
-		printk("Fully charged runtime: Not available\n");
+		printk("Not available\n");
 	}
 }
 
 static void print_info(void)
 {
 	printk("\n============= TRACKER INFO =============\n");
+	printk("-- Firmware & Hardware --\n");
 	print_board();
-	printk("\n");
+	printk("-- Sensors & Calibration --\n");
 	print_sensor();
-	printk("\n");
+	printk("-- Connection --\n");
 	print_connection();
-	printk("\n");
+	printk("-- Power & Mode --\n");
 	print_battery();
 	bool autosleep_on = CONFIG_0_SETTINGS_READ(CONFIG_0_USE_IMU_WAKE_UP)
 		&& CONFIG_1_SETTINGS_READ(CONFIG_1_USE_IMU_TIMEOUT);
-	printk("\nAuto-sleep: %s (no-rx timeout: %ds)\n",
+	printk("Auto-sleep: %s | No-rx timeout: %ds\n",
 		autosleep_on ? "ON (Wake on Motion Mode)" : "OFF (NoSleep Mode)",
 		(int)(CONFIG_3_SETTINGS_READ(CONFIG_3_CONNECTION_TIMEOUT_DELAY) / 1000));
 	printk("========================================\n");
@@ -552,7 +563,7 @@ static void console_thread(void)
 	while (log_data_pending())
 		k_usleep(1);
 	k_msleep(100);
-	printk("*** " CONFIG_USB_DEVICE_MANUFACTURER " " CONFIG_USB_DEVICE_PRODUCT " ***\n");
+	printk("*** " CONFIG_USB_DEVICE_MANUFACTURER " " CONFIG_USB_DEVICE_PRODUCT " " LODESTONE_VERSION " ***\n");
 #endif
 	printk(FW_STRING);
 	print_help();

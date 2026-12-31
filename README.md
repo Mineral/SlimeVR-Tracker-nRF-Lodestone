@@ -16,6 +16,16 @@ Lodestone adds a magnetic reed switch for power and sleep-mode control, and upda
 - **Safer button controls:** Single button presses while awake are ignored to prevent accidental triggers, and multi-tap bootloader mode is disabled. Enter bootloader mode intentionally with `dfu` over USB serial, or by briefly touching `RST` and `GND` twice.
 - **Clearer status lights:** Consistent light patterns make it easy to see what the tracker is doing: smooth fades for power and battery, steady pulses for confirmations, rapid double-flashes when the tracker needs your attention, and fast repeated flashes for errors.
 
+## Versioning
+
+Lodestone uses `vX.Y.Z` versioning alongside the upstream SlimeVR base version (`0.1.4`):
+
+- **X:** Major versions (refactors or new features)
+- **Y:** Tweaks and changes to existing features
+- **Z:** Bug fixes
+
+Current version: **`v0.1.0`**
+
 ---
 
 ## Target Hardware and Wiring

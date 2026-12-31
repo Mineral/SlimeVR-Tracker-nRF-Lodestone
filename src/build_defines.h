@@ -297,4 +297,6 @@ static uint8_t get_server_constant_tracker_status(int status)
 
 #define TOSTRING(x) STRINGIFY(x)
 
+#define LODESTONE_VERSION "v0.1.0"
+
 #define FW_STRING FW_NAME " " APP_VERSION_EXTENDED_STRING "\n"
