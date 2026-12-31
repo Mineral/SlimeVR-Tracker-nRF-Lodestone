@@ -239,6 +239,7 @@ static void print_battery(void)
 
 static void print_info(void)
 {
+	printk("\n============= TRACKER INFO =============\n");
 	print_board();
 	printk("\n");
 	print_sensor();
@@ -251,6 +252,7 @@ static void print_info(void)
 	printk("\nAuto-sleep: %s (no-rx timeout: %ds)\n",
 		autosleep_on ? "ON (Wake on Motion Mode)" : "OFF (NoSleep Mode)",
 		(int)(CONFIG_3_SETTINGS_READ(CONFIG_3_CONNECTION_TIMEOUT_DELAY) / 1000));
+	printk("========================================\n");
 }
 
 static void print_uptime(const uint64_t ticks, const char *name)
