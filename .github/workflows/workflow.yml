@@ -280,16 +280,19 @@ jobs:
               -DNCS_TOOLCHAIN_VERSION=NONE \
               -DBOARD_ROOT=../"SlimeVR-Tracker-nRF"
 
-          mv SlimeVR-Tracker-nRF/build/SlimeVR-Tracker-nRF/zephyr/zephyr.${{ matrix.boards.fileformat }} Releases/${{ matrix.boards.filename }}.${{ matrix.boards.fileformat }}
+          LODESTONE_VER=$(sed -n 's/^#define LODESTONE_VERSION "\([^"]*\)"/\1/p' SlimeVR-Tracker-nRF/src/build_defines.h)
+          LODESTONE_VER="${LODESTONE_VER:-dev}"
+          echo "lodestone-ver=${LODESTONE_VER}" >> "$GITHUB_OUTPUT"
+          mv SlimeVR-Tracker-nRF/build/SlimeVR-Tracker-nRF/zephyr/zephyr.${{ matrix.boards.fileformat }} Releases/${{ matrix.boards.filename }}_${LODESTONE_VER}.${{ matrix.boards.fileformat }}
 
       - name: Upload Artifact - ${{ matrix.boards.boardname }}
         id: upload-artifact
         if: ${{ steps.build-firmware.outcome == 'success' }}
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.boards.filename }}
+          name: ${{ matrix.boards.filename }}_${{ steps.build-firmware.outputs.lodestone-ver }}
           if-no-files-found: warn
-          path: zephyr-workspace/Releases/${{ matrix.boards.filename }}.${{ matrix.boards.fileformat }}
+          path: zephyr-workspace/Releases/${{ matrix.boards.filename }}_${{ steps.build-firmware.outputs.lodestone-ver }}.${{ matrix.boards.fileformat }}
 
   create-release:
     name: Finalize Release Draft

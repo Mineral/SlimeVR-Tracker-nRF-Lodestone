@@ -140,12 +140,12 @@ The blue light is wired directly to the charging circuit on the board. The firmw
 
 ## Downloading and Flashing
 
-1. Open the **[Actions](../../actions)** tab, select the latest green run, and download **`SlimeNRF_Lodestone_StackedSPI`**.
-2. Unzip the download to get `SlimeNRF_Lodestone_StackedSPI.uf2`.
+1. Open the **[Actions](../../actions)** tab, select the latest green run, and download **`SlimeNRF_Lodestone_StackedSPI_<version>`** (for example, `SlimeNRF_Lodestone_StackedSPI_v0.1.0`).
+2. Unzip the download to get `SlimeNRF_Lodestone_StackedSPI_<version>.uf2` (for example, `SlimeNRF_Lodestone_StackedSPI_v0.1.0.uf2`).
 3. Plug the tracker in over USB-C and enter bootloader mode:
    - Send `dfu` in SmolSlimeConfigurator or a serial terminal, or briefly touch `RST` and `GND` twice on the board.
    - Wait for the `SLIMENRFTRK` / `NICENANO` USB drive to appear (requires bootloader `0.9.2-SlimeVR.7_nosd` or newer).
-4. Copy `SlimeNRF_Lodestone_StackedSPI.uf2` onto the drive. The tracker will flash and restart automatically.
+4. Copy `SlimeNRF_Lodestone_StackedSPI_<version>.uf2` onto the drive. The tracker will flash and restart automatically.
    - *Upgrading from upstream `SlimeVR-Tracker-nRF 0.1.4` keeps your existing pairing and 6-side calibration.*
 
 ---
